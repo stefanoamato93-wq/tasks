@@ -249,6 +249,11 @@
   .dueLabel.late { color:var(--late); }
   #sSubs li { display:flex; align-items:center; gap:10px; padding:3px 0; }
   #sSubs li .x { border:0; background:none; color:var(--muted); padding:2px 6px; }
+/* one button: all sub-tasks done / all to do */
+.subsHead { display:flex; align-items:center; gap:8px; }
+.subsAll { margin-left:auto; border:1px solid var(--muted); background:none; color:var(--muted); font-size:12px; padding:2px 10px; border-radius:10px; text-transform:none; letter-spacing:0; }
+ul.subs li.subsAllRow { padding:0; }
+ul.subs li.subsAllRow .subsAll { margin-left:0; }
 /* sub-task drag handle; drop a task onto a task; phone drag ghost */
 #sSubs li .grip { color:var(--muted); font-size:18px; padding:4px 6px; cursor:grab; touch-action:none; user-select:none; flex-shrink:0; }
 #sSubs li.subDrag { position:relative; z-index:3; background:var(--card2); border-radius:8px; opacity:.9; }
@@ -309,7 +314,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi">&#9776;</button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v65</span>
+      <span class="ver">v66</span>
       <button class="ghost" id="selBtn" title="Seleziona più task">&#9745;</button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca">&#128269;</button>
     </header>
@@ -501,7 +506,7 @@ ul.tasks > li.dragging { opacity:.4; }
       <button id="sRepSet" class="primary" style="flex:0 0 auto">Imposta</button>
     </div>
 
-    <div class="sec">Sotto-task</div>
+    <div class="sec subsHead">Sotto-task <button id="sSubsAll" class="subsAll hidden"></button></div>
     <ul class="subs" id="sSubs"></ul>
     <input type="text" id="sNewSub" placeholder="+ Aggiungi sotto-task" style="margin-top:6px">
 
@@ -1312,6 +1317,12 @@ function row(r, opts = {}) {
     const add = document.createElement("input"); add.type = "text"; add.placeholder = "+ sotto-task";
     add.onkeydown = e => { if (e.key === "Enter" && add.value.trim()) { subs.push({ ok: false, t: add.value.trim() }); update(tRef(r.id), { notes: buildNotes(text, subs) }); } };
     const al = document.createElement("li"); al.append(add); ul.append(al);
+    if (subs.length > 1) {
+      const bl = document.createElement("li"); bl.className = "subsAllRow";
+      const bb = document.createElement("button"); bb.className = "subsAll"; bb.textContent = subsAllLabel(subs);
+      bb.onclick = e => { e.stopPropagation(); setAllSubs(r.id, r.notes, text, subs); };
+      bl.append(bb); ul.append(bl);
+    }
     body.append(ul);
   }
   // row content sits in .rowInner so it can slide left over the red "Elimina" (phone swipe)
@@ -1852,6 +1863,17 @@ function renderSheet() {
     h.addEventListener("pointerdown", e => subDragStart(e, li, i, p));
     li.append(h, t, x); ul.append(li);
   });
+  // one button: all sub-tasks done, or all back to do (undo 3 s)
+  const all = $("sSubsAll");
+  all.classList.toggle("hidden", p.subs.length < 2);
+  all.textContent = subsAllLabel(p.subs);
+  all.onclick = () => setAllSubs(r.id, r.notes, p.text, p.subs);
+}
+function subsAllLabel(subs) { return subs.every(s => s.ok) ? "○ Tutte da fare" : "✓ Tutte fatte"; }
+function setAllSubs(id, oldNotes, text, subs) {
+  const v = !subs.every(s => s.ok);
+  update(tRef(id), { notes: buildNotes(text, subs.map(s => ({ ...s, ok: v }))) })
+    .then(() => toast(v ? "Sotto-task tutte fatte" : "Sotto-task tutte da fare", "Annulla", () => update(tRef(id), { notes: oldNotes })));
 }
 function subDragStart(e, li, from, p) {
   e.preventDefault();
