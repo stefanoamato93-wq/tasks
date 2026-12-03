@@ -314,7 +314,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi">&#9776;</button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v66</span>
+      <span class="ver">v67</span>
       <button class="ghost" id="selBtn" title="Seleziona più task">&#9745;</button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca">&#128269;</button>
     </header>
@@ -1315,7 +1315,10 @@ function row(r, opts = {}) {
       ul.append(sl);
     });
     const add = document.createElement("input"); add.type = "text"; add.placeholder = "+ sotto-task";
-    add.onkeydown = e => { if (e.key === "Enter" && add.value.trim()) { subs.push({ ok: false, t: add.value.trim() }); update(tRef(r.id), { notes: buildNotes(text, subs) }); } };
+    // Enter adds; leaving the box adds too (iPhone keyboard ✓ / Fatto closes it without Enter)
+    const addInline = () => { const v = add.value.trim(); if (!v) return; add.value = ""; subs.push({ ok: false, t: v }); update(tRef(r.id), { notes: buildNotes(text, subs) }); };
+    add.onkeydown = e => { if (e.key === "Enter") addInline(); };
+    add.onblur = addInline;
     const al = document.createElement("li"); al.append(add); ul.append(al);
     if (subs.length > 1) {
       const bl = document.createElement("li"); bl.className = "subsAllRow";
@@ -1941,13 +1944,19 @@ $("sRepSet").onclick = () => {
   if (freq === "month" && old.freq === "month" && old.mdays) rep.mdays = old.mdays;
   update(tRef(sheetId), { repeat: rep });
 };
+// add the typed sub-task: on Enter, and also when the box loses focus
+// (iPhone: the keyboard's ✓ / Fatto button closes the keyboard without Enter)
+function addNewSub() {
+  const v = $("sNewSub").value.trim(); if (!v || !cur()) return;
+  $("sNewSub").value = "";
+  const p = parseNotes(cur().notes); p.subs.push({ ok: false, t: v }); saveSubs(p);
+}
 $("sNewSub").onkeydown = e => {
   if (e.key !== "Enter") return;
   e.preventDefault();
-  const v = $("sNewSub").value.trim(); if (!v) return;
-  const p = parseNotes(cur().notes); p.subs.push({ ok: false, t: v }); saveSubs(p);
-  $("sNewSub").value = "";
+  addNewSub();
 };
+$("sNewSub").onblur = addNewSub;
 $("sTitle").onchange = flushText;
 // title box grows to show the whole name; Enter saves instead of a new line
 function fitTitle() { const t = $("sTitle"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }

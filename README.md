@@ -62,6 +62,7 @@ Shortcuts cannot read a reminder's repeat rule, so repeats are set by hand in th
 31 Oct 2026: the first full import sent dates as Italian text with the title stuck on (`1 nov 2026, 00:00Affitto`); all 184 were rewritten once to `YYYY-MM-DD[THH:MM]`.
 
 ## Changelog
+- v67 (3 Dec 2026): a typed sub-task is also added when its box loses focus, so the iPhone keyboard's ✓ / Fatto button adds it (before, only Enter did). Applies to the task sheet box (`addNewSub`) and the inline "+ sotto-task" box. Header label v67.
 - v66 (3 Dec 2026): one button sets all sub-tasks done ("✓ Tutte fatte") or, when all are done, all back to do ("○ Tutte da fare"). In the task sheet it sits next to the Sotto-task heading; in the inline list under a task it sits under the add field. Shown only with 2+ sub-tasks. Annulla for 3 s (`setAllSubs`). Header label v66.
 - v65 (26 Nov 2026): on future repeats, +1D / +1W line up with the other rows (hidden placeholder where the delete button sits). Header version label (`<span class="ver">` in index.html) bumped to v65; bump it on every version.
 - v64 (26 Nov 2026): future repeats (grey copies of repeating tasks on later days) also show +1D / +1W on the computer; they move the real task.
