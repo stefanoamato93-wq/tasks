@@ -314,7 +314,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi">&#9776;</button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v68</span>
+      <span class="ver">v69</span>
       <button class="ghost" id="selBtn" title="Seleziona più task">&#9745;</button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca">&#128269;</button>
     </header>
@@ -452,9 +452,14 @@ ul.tasks > li.dragging { opacity:.4; }
     <div class="btns" style="margin-bottom:6px">
       <button data-d="today">Oggi</button>
       <button data-d="tomorrow">Domani</button>
-      <button data-d="mon">Lunedì</button>
-      <button data-d="fri">Venerdì</button>
       <button data-d="none">Nessuna</button>
+    </div>
+    <div class="btns" style="margin-bottom:6px">
+      <button data-d="wd1">Lun</button>
+      <button data-d="wd2">Mar</button>
+      <button data-d="wd3">Mer</button>
+      <button data-d="wd4">Gio</button>
+      <button data-d="wd5">Ven</button>
     </div>
     <div class="btns" style="margin-bottom:8px">
       <button data-d="-1w">−1 sett</button><button data-d="+1w">+1 sett</button>
@@ -1920,9 +1925,9 @@ document.querySelectorAll("#sheet [data-d]").forEach(b => b.onclick = () => {
   if (k === "none") return setDue(null);
   if (k === "today") return setDue(new Date(), true);
   if (k === "tomorrow") { const t = new Date(); t.setDate(t.getDate() + 1); return setDue(t, true); }
-  if (k === "mon" || k === "fri") {
-    // next Monday / Friday after today (on a Monday, "Lunedì" means next week's)
-    const want = k === "mon" ? 1 : 5, t = new Date();
+  if (k.startsWith("wd")) {
+    // next Mon..Fri after today (on a Monday, "Lun" means next week's)
+    const want = +k.slice(2), t = new Date();
     do { t.setDate(t.getDate() + 1); } while (t.getDay() !== want);
     return setDue(t, true);
   }
