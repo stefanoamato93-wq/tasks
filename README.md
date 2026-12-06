@@ -62,6 +62,7 @@ Shortcuts cannot read a reminder's repeat rule, so repeats are set by hand in th
 31 Oct 2026: the first full import sent dates as Italian text with the title stuck on (`1 nov 2026, 00:00Affitto`); all 184 were rewritten once to `YYYY-MM-DD[THH:MM]`.
 
 ## Changelog
+- v70 (6 Dec 2026): on the phone, scrolling the search results no longer clears the search. Only a real tap outside the search box, results or open task clears it (click instead of pointerdown). Header label v70.
 - v69 (4 Dec 2026): in the task sheet's Data section, the old Lunedì / Venerdì buttons are replaced by a row Lun Mar Mer Gio Ven. Each moves the task to the next such day after today (on a Tuesday, "Mar" means next Tuesday), keeping any set time. Header label v69.
 - v68 (4 Dec 2026): the task sheet's Ripeti section always shows the weekday buttons (lun ... dom) when the task does not repeat or repeats weekly. Tapping a day on a non-repeating task turns on a weekly repeat on that day; tap more days to add them (lun-ven = Giorni lavorativi). Hidden for daily, monthly and yearly repeats. Header label v68.
 - v67 (3 Dec 2026): a typed sub-task is also added when its box loses focus, so the iPhone keyboard's ✓ / Fatto button adds it (before, only Enter did). Applies to the task sheet box (`addNewSub`) and the inline "+ sotto-task" box. Header label v67.

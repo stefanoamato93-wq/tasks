@@ -1170,8 +1170,9 @@ $("searchBtn").onclick = () => {
 };
 $("searchBtn").addEventListener("pointerdown", e => e.preventDefault());   // keep focus in the box
 $("q").addEventListener("blur", () => { if (!q) document.body.classList.remove("searchOn"); });
-// done searching: a tap anywhere else (not on a result or an open task) clears the search
-document.addEventListener("pointerdown", e => {
+// done searching: a tap anywhere else (not on a result or an open task) clears the search.
+// "click" (not pointerdown), so a scroll or swipe on the phone never clears it: only a real tap does.
+document.addEventListener("click", e => {
   if (!q) return;
   if (e.target.closest("#searchRow, #searchBtn, ul.tasks, .sheet, .back, .toast")) return;
   exitSearch();
