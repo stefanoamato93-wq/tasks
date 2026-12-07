@@ -314,7 +314,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi">&#9776;</button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v70</span>
+      <span class="ver">v71</span>
       <button class="ghost" id="selBtn" title="Seleziona più task">&#9745;</button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca">&#128269;</button>
     </header>
@@ -411,7 +411,11 @@ ul.tasks > li.dragging { opacity:.4; }
     <button data-b="tomorrow">Domani</button>
     <button data-b="+1d">+1 g</button>
     <button data-b="+1w">+1 sett</button>
-    <button data-b="mon">Lunedì</button>
+    <button data-b="wd1">Lun</button>
+    <button data-b="wd2">Mar</button>
+    <button data-b="wd3">Mer</button>
+    <button data-b="wd4">Gio</button>
+    <button data-b="wd5">Ven</button>
     <button data-b="none">Senza data</button>
     <button data-b="cat">Categoria…</button>
     <select id="bulkRep">
@@ -1746,7 +1750,12 @@ document.querySelectorAll("#bulkBar [data-b]").forEach(b => b.onclick = () => {
     if (k === "none") return { due: null };
     if (k === "today") return { due: keepTime(r, today) };
     if (k === "tomorrow") { const t = new Date(today); t.setDate(t.getDate() + 1); return { due: keepTime(r, t) }; }
-    if (k === "mon") { const t = new Date(today); do { t.setDate(t.getDate() + 1); } while (t.getDay() !== 1); return { due: keepTime(r, t) }; }
+    if (k.startsWith("wd")) {
+      // same as the task sheet: next Mon..Fri after today (on a Wednesday, "Mer" means next week's)
+      const want = +k.slice(2), t = new Date(today);
+      do { t.setDate(t.getDate() + 1); } while (t.getDay() !== want);
+      return { due: keepTime(r, t) };
+    }
     const base = dueDate(r) || today;
     return { due: keepTime(r, addInterval(base, { freq: k === "+1d" ? "day" : "week", every: 1 })) };
   }, "Data cambiata");
