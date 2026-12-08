@@ -10,7 +10,7 @@ My own task list, shaped like GoodTask: categories (lists), due dates, repeating
 
 ## Icons (v73, 8 Dec 2026)
 
-No emoji anywhere. Simple line SVG icons, same style as Expense Tracker v2 / Patagonia / Calendar v2.0 (24x24, stroke 1.7, `currentColor`), in one `IC` map at the top of the module script. Static buttons carry `data-ic="name"` and are filled at start. Used in: bottom bar (today, cal, list, check, menu), side list views (Oggi, Domani, Lunedi prossimo, Calendario, Tutti, Completati, Carico per giorno), Modifica elenchi (edit), Elimina vecchi / tutti (trash), category picker groups (work, home), note marker on a task row (note) and the repeat label in the task sheet (repeat). Typographic marks (check, cross, arrows) stay as text. The search placeholder is plain text.
+No emoji anywhere. Simple line SVG icons, same style as Expense Tracker v2 / Patagonia / Calendar v2.0 (24x24, stroke 1.7, `currentColor`), in one `IC` map at the top of the module script. Static buttons carry `data-ic="name"` and are filled at start. v74 adds the header buttons (menu, select, search magnifier). Used in: bottom bar (today, cal, list, check, menu), side list views (Oggi, Domani, Lunedi prossimo, Calendario, Tutti, Completati, Carico per giorno), Modifica elenchi (edit), Elimina vecchi / tutti (trash), category picker groups (work, home), note marker on a task row (note) and the repeat label in the task sheet (repeat). Typographic marks (check, cross, arrows) stay as text. The search placeholder is plain text.
 
 ## Data
 Firebase Realtime Database, project `groceries-d6616` (same as gym/grocery/calendar), node `taskApp`:
