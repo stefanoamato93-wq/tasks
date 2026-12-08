@@ -297,6 +297,12 @@ ul.tasks > li.dragging { opacity:.4; }
     .cal .dots { display:flex; }
     .cal .dots .dot { width:7px; height:7px; }
   }
+/* v73: line SVG icons (same style as Expense Tracker v2 / Patagonia), no emoji */
+svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
+.bar button svg.i { width:24px; height:24px; vertical-align:middle; }
+.lists li .name svg.i { width:18px; height:18px; margin-right:6px; color:var(--accent); }
+.catHead svg.i { margin-right:5px; }
+.meta svg.i { width:13px; height:13px; }
 </style>
 </head>
 <body>
@@ -305,7 +311,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <div class="row" style="margin-bottom:8px"><b style="flex:1">Elenchi</b><button class="ghost" id="navClose" style="flex:0">✕</button></div>
     <ul class="lists" id="lists"></ul>
     <div class="navFoot">
-      <button id="editListsBtn">✏️ Modifica elenchi</button>
+      <button id="editListsBtn"><span data-ic="edit"></span> Modifica elenchi</button>
       <button id="newListBtn" class="hidden">+ Nuovo</button>
     </div>
   </nav>
@@ -314,7 +320,7 @@ ul.tasks > li.dragging { opacity:.4; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi">&#9776;</button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v72</span>
+      <span class="ver">v73</span>
       <button class="ghost" id="selBtn" title="Seleziona più task">&#9745;</button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca">&#128269;</button>
     </header>
@@ -325,7 +331,7 @@ ul.tasks > li.dragging { opacity:.4; }
       <button class="ghost navArrow" id="dayNext">›</button>
     </div>
     <div class="row" id="searchRow" style="margin-bottom:10px;flex-wrap:nowrap">
-      <input type="search" id="q" placeholder="🔍 Cerca task…" autocomplete="off" style="flex:1">
+      <input type="search" id="q" placeholder="Cerca task…" autocomplete="off" style="flex:1">
       <button class="clearQ hidden" id="clearQ">Annulla</button>
     </div>
 
@@ -368,8 +374,8 @@ ul.tasks > li.dragging { opacity:.4; }
             <option value="180">&gt; 6 mesi</option>
             <option value="365">&gt; 1 anno</option>
           </select>
-          <button class="danger" id="clearOld">🗑 Elimina vecchi</button>
-          <button class="danger" id="clearDone">🗑 Elimina tutti</button>
+          <button class="danger" id="clearOld"><span data-ic="trash"></span> Elimina vecchi</button>
+          <button class="danger" id="clearDone"><span data-ic="trash"></span> Elimina tutti</button>
         </span>
       </div>
       <ul class="tasks" id="doneList"></ul>
@@ -379,11 +385,11 @@ ul.tasks > li.dragging { opacity:.4; }
 
 <div class="bottom">
   <div class="bar" id="bar">
-    <button data-v="@today" title="Oggi">📅</button>
-    <button data-v="@calendar" title="Calendario">🗓️</button>
-    <button data-v="@all" title="Tutti">📋</button>
-    <button data-v="@done" title="Completati">✅</button>
-    <button data-v="@lists" title="Elenchi">☰</button>
+    <button data-v="@today" title="Oggi" data-ic="today"></button>
+    <button data-v="@calendar" title="Calendario" data-ic="cal"></button>
+    <button data-v="@all" title="Tutti" data-ic="list"></button>
+    <button data-v="@done" title="Completati" data-ic="check"></button>
+    <button data-v="@lists" title="Elenchi" data-ic="menu"></button>
   </div>
   <button class="plus" id="plusBtn">+</button>
 </div>
@@ -538,6 +544,26 @@ ul.tasks > li.dragging { opacity:.4; }
 <div class="toast hidden" id="toast"></div>
 
 <script type="module">
+// v73: simple line icons (inline SVG, like Expense Tracker v2 / Patagonia) instead of emoji.
+const SVG = p => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  today:   SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="7.5" y="13" width="4" height="4" rx=".8"/>'),
+  cal:     SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/>'),
+  sunrise: SVG('<path d="M5 16a7 7 0 0 1 14 0M2 20h20M12 3v4M4.2 8.2l1.4 1.4M19.8 8.2l-1.4 1.4"/>'),
+  next:    SVG('<path d="M4 12h14M13 6l6 6-6 6"/>'),
+  list:    SVG('<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>'),
+  check:   SVG('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>'),
+  menu:    SVG('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  chart:   SVG('<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx=".6"/><rect x="12" y="8" width="3" height="9" rx=".6"/><rect x="17" y="5" width="3" height="12" rx=".6"/>'),
+  edit:    SVG('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+  trash:   SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
+  work:    SVG('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'),
+  home:    SVG('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>'),
+  note:    SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>'),
+  repeat:  SVG('<path d="m17 2 3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="m7 22-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
+};
+document.querySelectorAll("[data-ic]").forEach(el => { el.innerHTML = IC[el.dataset.ic] || ""; });
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, push as fbPush, update as fbUpdate, remove as fbRemove, onValue, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -859,13 +885,13 @@ function renderLists() {
   const done = rows.length - open.length;
   const names = allLists();
   const ul = $("lists"); ul.innerHTML = "";
-  const special = [["@today", "📅 Oggi", today], ["@tomorrow", "🌅 Domani", tomorrow], ["@nextmon", "🔜 Lunedì prossimo", nextMon], ["@calendar", "🗓️ Calendario", ""], ["@all", "📋 Tutti", open.length], ["@done", "✅ Completati", done]];
+  const special = [["@today", IC.today + "Oggi", today], ["@tomorrow", IC.sunrise + "Domani", tomorrow], ["@nextmon", IC.next + "Lunedì prossimo", nextMon], ["@calendar", IC.cal + "Calendario", ""], ["@all", IC.list + "Tutti", open.length], ["@done", IC.check + "Completati", done]];
   for (const [key, label, n] of special) ul.append(navItem(key, label, n));
   const sep = document.createElement("li"); sep.className = "sep"; ul.append(sep);
   names.forEach((name, i) => ul.append(navItem(name, name, counts[name] || 0, i, names)));
   const sep2 = document.createElement("li"); sep2.className = "sep"; ul.append(sep2);
-  ul.append(navItem("@chart", "📊 Carico per giorno", ""));
-  $("editListsBtn").textContent = editLists ? "✓ Fine" : "✏️ Modifica elenchi";
+  ul.append(navItem("@chart", IC.chart + "Carico per giorno", ""));
+  $("editListsBtn").innerHTML = editLists ? "✓ Fine" : IC.edit + " Modifica elenchi";
   $("newListBtn").classList.toggle("hidden", !editLists);
 }
 
@@ -877,7 +903,7 @@ function navItem(key, label, n, idx, names) {
     li.append(dot);
     if (editLists) dot.onclick = e => { e.stopPropagation(); pickColor(key); };
   }
-  const nm = document.createElement("span"); nm.className = "name"; nm.textContent = label;
+  const nm = document.createElement("span"); nm.className = "name"; if (key.startsWith("@")) nm.innerHTML = label; else nm.textContent = label;
   li.append(nm);
   if (editLists && !isSpecial(key)) {
     const tools = document.createElement("span"); tools.className = "tools row"; tools.style.flex = "0"; tools.style.flexWrap = "nowrap"; tools.style.gap = "4px";
@@ -952,7 +978,7 @@ function renameList(old) {
 $("newListBtn").onclick = () => {
   const nu = (prompt("Nome del nuovo elenco") || "").trim();
   if (!nu || allLists().includes(nu)) return;
-  const grp = confirm("\"" + nu + "\" è Lavoro?\n\nOK = 💼 Lavoro\nAnnulla = 🏠 Vita") ? "work" : "life";
+  const grp = confirm("\"" + nu + "\" è Lavoro?\n\nOK = Lavoro\nAnnulla = Vita") ? "work" : "life";
   update(ref(db, "taskApp/lists/" + listKey(nu)), { name: nu, color: hashColor(nu), order: allLists().length, group: grp });
 };
 $("editListsBtn").onclick = () => { editLists = !editLists; renderAll(); };
@@ -1041,7 +1067,7 @@ function buildCatPicker(box, cur, onPick, keep) {
   const group = (title, kids) => {
     if (!kids.length) return;
     const g = document.createElement("div"); g.className = "catGrp";
-    const h = document.createElement("div"); h.className = "catHead"; h.textContent = title;
+    const h = document.createElement("div"); h.className = "catHead"; h.innerHTML = title;
     g.append(h, ...kids); box.append(g);
   };
   const row = list => { const d = document.createElement("div"); d.className = "catRow"; list.filter(n => names.includes(n)).forEach(n => d.append(plain(n))); return d.children.length ? [d] : []; };
@@ -1065,8 +1091,8 @@ function buildCatPicker(box, cur, onPick, keep) {
   const fixed = new Set([...CAT_WORK_TOP, ...CAT_MATRIX.map(c => c[0]), ...CAT_WORK_END, ...CAT_LIFE]);
   const byGroup = g => names.filter(n => !fixed.has(n) && metaOf(n).group === g);
   work.push(...row(byGroup("work")));
-  group("💼 Lavoro", work);
-  group("🏠 Vita", [...row(CAT_LIFE), ...row(byGroup("life"))]);
+  group(IC.work + "Lavoro", work);
+  group(IC.home + "Vita", [...row(CAT_LIFE), ...row(byGroup("life"))]);
   const rest = document.createElement("div"); rest.className = "catRow";
   names.filter(n => !used.has(n)).forEach(n => rest.append(plain(n)));
   group("Altri", rest.children.length ? [rest] : []);
@@ -1135,7 +1161,7 @@ function renderTasks() {
   futureIds = new Set(proj.map(r => r.id));
   const open = rows.filter(inView).concat(proj).sort(byDue);
   dayCount = open.length;   // shown beside the date in the day bar
-  if (!open.length) { dayCount = 0; box.innerHTML = `<div class="empty">Nessun task 🎉</div>`; return; }
+  if (!open.length) { dayCount = 0; box.innerHTML = `<div class="empty">Nessun task</div>`; return; }
   if (isSpecial(view)) {
     // grouped by category, in the user's order
     for (const name of allLists()) {
@@ -1250,7 +1276,7 @@ function renderDone() {
   $("clearDone").disabled = !done.length;
   const nOld = done.filter(isOldDone).length;
   $("clearOld").disabled = !nOld;
-  $("clearOld").textContent = "🗑 Elimina vecchi (" + nOld + ")";
+  $("clearOld").innerHTML = IC.trash + " Elimina vecchi (" + nOld + ")";
   const ul = $("doneList"); ul.innerHTML = "";
   if (!done.length) ul.innerHTML = `<li class="empty">Nessun task completato</li>`;
   done.forEach(r => ul.append(row(r)));
@@ -1317,7 +1343,7 @@ function row(r, opts = {}) {
     b.onclick = e => { e.stopPropagation(); open ? expanded.delete(r.id) : expanded.add(r.id); renderAll(); };
     meta.append(b);
   }
-  if (text) { const s = document.createElement("span"); s.textContent = "📝"; meta.append(s); }
+  if (text) { const s = document.createElement("span"); s.innerHTML = IC.note; s.title = "Note"; meta.append(s); }
   body.append(t); if (meta.childNodes.length) body.append(meta);
   if (subs.length && open) {
     const ul = document.createElement("ul"); ul.className = "subs";
@@ -1476,7 +1502,7 @@ function toggle(r, checked) {
     const back = { due: r.due || null, done: r.done || false, lastDone: r.lastDone || null };   // undo puts the old date back
     if (data.notes) back.notes = r.notes || null;
     update(tRef(r.id), data);
-    toast("🔁 Prossima: " + fmtDue({ due }), "Annulla", () => update(tRef(r.id), back));
+    toast("Prossima: " + fmtDue({ due }), "Annulla", () => update(tRef(r.id), back));
     return;
   }
   update(tRef(r.id), checked ? { done: true, doneAt: Date.now() } : { done: false, doneAt: null });
@@ -1843,7 +1869,7 @@ function renderSheet() {
   const rep = r.repeat || {};
   const preset = isWorkdays(rep) ? "workdays" : rep.freq && (rep.every || 1) === 1 ? rep.freq : (rep.freq ? "custom" : "");
   document.querySelectorAll("#sRep button").forEach(b => b.classList.toggle("on", b.dataset.r === preset));
-  $("sRepLabel").textContent = rep.freq ? "🔁 " + fmtRepeat(rep) : "Non si ripete";
+  $("sRepLabel").innerHTML = rep.freq ? IC.repeat + " " + fmtRepeat(rep) : "Non si ripete";
   if (document.activeElement !== $("sEvery")) $("sEvery").value = rep.every || 1;
   if (rep.freq) $("sFreq").value = rep.freq;
   // weekly: pick weekdays; monthly: pick days of the month
