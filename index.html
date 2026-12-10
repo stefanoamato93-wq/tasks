@@ -108,10 +108,11 @@
   .rowInner { position:relative; z-index:1; display:flex; align-items:flex-start; gap:12px; padding:10px 12px; background:var(--card); transition:transform .2s; }
   .swipeDel { position:absolute; top:0; right:0; bottom:0; left:0; border:0; border-radius:0; background:#8a2d29; color:#fff; font-weight:600; display:none; text-align:right; padding:0 10px; transition:background .15s; }
   li.swiped .swipeDel, li.armed .swipeDel { background:var(--danger); }
-  /* phone swipe shows 3 buttons, 72px each: +1 | Sposta | Elimina */
-  .swipeMove { position:absolute; top:0; bottom:0; right:72px; width:72px; z-index:0; border:0; border-radius:0; background:var(--accent); color:#fff; font-weight:600; display:none; }
-  .swipePlus { position:absolute; top:0; bottom:0; right:144px; width:72px; z-index:0; border:0; border-radius:0; background:#2f7d4f; color:#fff; font-weight:600; display:none; }
-  li.armed .swipeMove, li.armed .swipePlus { visibility:hidden; }
+  /* phone swipe shows 4 buttons, 60px each: +1D | +1W | Sposta | Elimina (240px open) */
+  .swipeMove { position:absolute; top:0; bottom:0; right:60px; width:60px; z-index:0; border:0; border-radius:0; background:var(--accent); color:#fff; font-weight:600; display:none; }
+  .swipePlus { position:absolute; top:0; bottom:0; right:180px; width:60px; z-index:0; border:0; border-radius:0; background:#2f7d4f; color:#fff; font-weight:600; display:none; }
+  .swipeWeek { position:absolute; top:0; bottom:0; right:120px; width:60px; z-index:0; border:0; border-radius:0; background:#25603d; color:#fff; font-weight:600; display:none; }
+  li.armed .swipeMove, li.armed .swipePlus, li.armed .swipeWeek { visibility:hidden; }
   .mv.p1 { font-size:12px; font-weight:600; }
   .mv { border:0; background:none; color:var(--muted); font-size:15px; padding:0 4px; flex-shrink:0; opacity:.7; }
   .mv:hover { opacity:1; color:var(--text); }
@@ -121,7 +122,7 @@
   .moveList button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   @media (max-width:700px) {
     .rowInner .del, .rowInner .mv { display:none; }      /* phone: no one-tap ✕, swipe left instead */
-    .swipeDel, .swipeMove, .swipePlus { display:block; }
+    .swipeDel, .swipeMove, .swipePlus, .swipeWeek { display:block; }
   }
   ul.tasks > li:first-child { border-top:0; }
   ul.tasks > li.dragging { opacity:.4; }
@@ -321,7 +322,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v74</span>
+      <span class="ver">v75</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1391,9 +1392,11 @@ function row(r, opts = {}) {
     sw.onclick = e => { e.stopPropagation(); deleteTask(r.id); };
     const sm = document.createElement("button"); sm.className = "swipeMove"; sm.textContent = "Sposta";
     sm.onclick = e => { e.stopPropagation(); openMove(r.id); };
-    const sp1 = document.createElement("button"); sp1.className = "swipePlus"; sp1.textContent = "+1";
+    const sp1 = document.createElement("button"); sp1.className = "swipePlus"; sp1.textContent = "+1D";
     sp1.onclick = e => { e.stopPropagation(); moveTomorrow(r.id); };
-    li.append(sw, sm, sp1);
+    const spw = document.createElement("button"); spw.className = "swipeWeek"; spw.textContent = "+1W";
+    spw.onclick = e => { e.stopPropagation(); moveNextWeek(r.id); };
+    li.append(sw, sm, spw, sp1);
     addRowSwipe(li, inner, () => deleteTask(r.id));
   } else {
     // future repeat (computer): +1D / +1W too; they move the real task
@@ -1533,8 +1536,8 @@ function addRowSwipe(li, inner, onFull) {
     }
     if (!horiz) return;
     rowSwipeUsed = true;
-    const base = li.classList.contains("swiped") ? -216 : 0;
-    const full = li.offsetWidth * 0.6;                      // past this point, letting go deletes
+    const base = li.classList.contains("swiped") ? -240 : 0;
+    const full = Math.max(li.offsetWidth * 0.75, 300);                      // past this point, letting go deletes
     dx = Math.min(0, base + mx);
     const nowArmed = -dx > full;
     if (nowArmed !== armed) { armed = nowArmed; li.classList.toggle("armed", armed); }
@@ -1554,7 +1557,7 @@ function addRowSwipe(li, inner, onFull) {
       setTimeout(onFull, 180);
       return;
     }
-    if (dx < -50) { li.classList.add("swiped"); inner.style.transform = "translateX(-216px)"; openRow = li; }
+    if (dx < -50) { li.classList.add("swiped"); inner.style.transform = "translateX(-240px)"; openRow = li; }
     else { li.classList.remove("swiped"); inner.style.transform = ""; if (openRow === li) openRow = null; }
   });
 }
