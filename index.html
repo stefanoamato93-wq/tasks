@@ -306,6 +306,41 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
 .catHead svg.i { margin-right:5px; }
 .meta svg.i { width:13px; height:13px; }
 #menuBtn svg.i, #selBtn svg.i, #searchBtn svg.i { width:22px; height:22px; vertical-align:middle; }
+/* v77: phone task sheet is compact, so date, Pesante, category and repeat fit on one screen with no scrolling */
+@media (max-width:700px) {
+  #sheet { padding-left:12px; padding-right:12px; }
+  #sheet .sheetHead { padding-bottom:8px; margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px; }
+  #sheet .titleIn { font-size:17px; }
+  #sheet .sec { margin:9px 0 4px; font-size:11px; }
+  #sheet .dayStep { margin-bottom:6px; gap:6px; }
+  #sheet .dayStep button { min-width:58px; padding:6px 8px; font-size:15px; border-radius:10px; }
+  #sheet .dayStep .dueLabel { font-size:14px; }
+  #sheet .sL1 .btns { display:grid; gap:5px; margin-bottom:5px !important; }
+  #sheet .sL1 .btns.b4 { grid-template-columns:repeat(4, 1fr); }
+  #sheet .sL1 .btns.b7 { grid-template-columns:repeat(7, 1fr); }
+  #sheet .sL1 .btns button { padding:5px 0; font-size:13px; text-align:center; }
+  #sheet .sL1 .row input { padding:5px 8px; height:34px; }
+  #sheet .sL1 .row button { padding:4px 8px !important; }
+  /* categories: 3 small tiles per row; matrix 2 x 2 without the axis words */
+  #sCats { gap:6px; }
+  #sCats .catGrp { padding:5px; gap:5px; border-radius:8px; }
+  #sCats .catHead { font-size:11px; }
+  #sCats .catRow { grid-template-columns:repeat(3, 1fr); gap:5px; padding-left:0; }
+  #sCats .catMatrix { grid-template-columns:1fr 1fr; gap:5px; }
+  #sCats .catMatrix > span { display:none; }
+  #sCats .catBtn, #sCats .catBtn.cell { height:34px; padding:3px 8px; font-size:13px; border-width:1.5px; border-radius:8px; }
+  #sCats .catBtn.cell .act { font-size:13px; }
+  /* repeat: 3 small buttons per row; extras only once a repeat is on */
+  #sRep { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; }
+  #sRep button { padding:5px 0; font-size:12.5px; text-align:center; }
+  #sheet:not(.hasRep) #sRepLabel, #sheet:not(.hasRep) .repCustom { display:none; }
+  #sheet:not(.repWeek) #sWdaysBox { display:none !important; }
+  #sRepLabel { font-size:13px; margin-top:5px !important; }
+  #sheet .repCustom { margin-top:5px !important; }
+  #sNewSub { padding:6px 10px; margin-top:4px !important; }
+  #sNotes { min-height:0; }
+  #sheet .actions { margin-top:10px; }
+}
 </style>
 </head>
 <body>
@@ -323,7 +358,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v76</span>
+      <span class="ver">v77</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -464,12 +499,13 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <div class="dueLabel" id="sDueLabel"></div>
       <button data-d="+1d">+1 g</button>
     </div>
-    <div class="btns" style="margin-bottom:6px">
+    <div class="btns b4" style="margin-bottom:6px">
       <button data-d="today">Oggi</button>
       <button data-d="tomorrow">Domani</button>
       <button data-d="none">Nessuna</button>
+      <button id="sHeavy" type="button">Pesante</button>
     </div>
-    <div class="btns" style="margin-bottom:6px">
+    <div class="btns b7" style="margin-bottom:6px">
       <button data-d="wd1">Lun</button>
       <button data-d="wd2">Mar</button>
       <button data-d="wd3">Mer</button>
@@ -478,7 +514,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <button data-d="wd6">Sab</button>
       <button data-d="wd0">Dom</button>
     </div>
-    <div class="btns" style="margin-bottom:8px">
+    <div class="btns b4" style="margin-bottom:8px">
       <button data-d="-1w">−1 sett</button><button data-d="+1w">+1 sett</button>
       <button data-d="-1m">−1 mese</button><button data-d="+1m">+1 mese</button>
     </div>
@@ -486,9 +522,6 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <input type="date" id="sDate">
       <input type="time" id="sTime">
       <button id="sNoTime" title="Togli ora" style="flex:0 0 auto;padding:6px 10px;color:#ff6b6b">✕ ora</button>
-    </div>
-    <div class="btns" style="margin-top:10px">
-      <button id="sHeavy" type="button">Pesante</button>
     </div>
 
     </div>
@@ -516,7 +549,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <div style="font-size:13px;color:var(--muted);margin:6px 0 4px">Nei giorni del mese</div>
       <div class="dayPick month" id="sMdays"></div>
     </div>
-    <div class="row" style="margin-top:8px;flex-wrap:nowrap">
+    <div class="row repCustom" style="margin-top:8px;flex-wrap:nowrap">
       <span style="flex:0 0 auto;color:var(--muted);font-size:14px">Personalizza: ogni</span>
       <input type="number" id="sEvery" min="1" value="1" inputmode="numeric" style="flex:0 0 64px;width:64px;text-align:center">
       <select id="sFreq">
@@ -1874,6 +1907,8 @@ function renderSheet() {
   const rep = r.repeat || {};
   const preset = isWorkdays(rep) ? "workdays" : rep.freq && (rep.every || 1) === 1 ? rep.freq : (rep.freq ? "custom" : "");
   document.querySelectorAll("#sRep button").forEach(b => b.classList.toggle("on", b.dataset.r === preset));
+  $("sheet").classList.toggle("hasRep", !!rep.freq);
+  $("sheet").classList.toggle("repWeek", rep.freq === "week");
   $("sRepLabel").innerHTML = rep.freq ? IC.repeat + " " + fmtRepeat(rep) : "Non si ripete";
   if (document.activeElement !== $("sEvery")) $("sEvery").value = rep.every || 1;
   if (rep.freq) $("sFreq").value = rep.freq;
