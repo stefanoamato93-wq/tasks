@@ -67,14 +67,15 @@ Shortcuts cannot read a reminder's repeat rule, so repeats are set by hand in th
 
 ## Email alerts (v78, 19 Dec 2026)
 In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Saves `alert: "HH:MM"` on the task (Togli clears it). Works with the PC off:
-- `.github/workflows/alerts.yml` runs every 5 min on GitHub (GitHub can be 5-15 min late) and calls `.github/alerts/send_alerts.py`.
-- The script reads `taskApp/tasks` over REST. A task that is not done, with `alert` set, whose due day (Europe/Rome) is today and past the alert time, or already past, gets one mail from `stefanoamato93@gmail.com` to `ALERT_TO` (same Gmail). Then it writes `alertSent: "<due day>"`, so each due day mails once. Undated tasks count as due every day. A repeating task mails again on its next date. Changing the alert time clears `alertSent`.
-- Needs the repo secret `GMAIL_APP_PASSWORD` (Gmail app password, Google account > Security > 2-Step Verification > App passwords). Test: Actions > Task email alerts > Run workflow.
-- GitHub turns off scheduled workflows after 60 days with no commits on the repo; re-enable in the Actions tab if that happens.
+- **Since 19 Dec 2026 evening the alerts run in Google Apps Script** (`alerts/apps-script.gs`, project on script.google.com in stefanoamato93@gmail.com), with a time trigger every 5 min made by its `setup()` function. It sends with MailApp (no app password). Reason: GitHub's `*/5` schedule ran only once, 4 hours late, so the 17:00 alert on 19 Dec never fired. To change the script, edit the file here and paste it again into the Apps Script project.
+- `.github/workflows/alerts.yml` is now manual only (Run workflow), as a backup. It calls `.github/alerts/send_alerts.py`, same logic in Python with SMTP.
+- Both scripts read `taskApp/tasks` over REST. A task that is not done, with `alert` set, whose due day (Europe/Rome) is today and past the alert time, or already past, gets one mail from `stefanoamato93@gmail.com` to `ALERT_TO` (same Gmail). Then it writes `alertSent: "<due day>"`, so each due day mails once. Undated tasks count as due every day. A repeating task mails again on its next date. Changing the alert time clears `alertSent`.
+- The GitHub backup needs the repo secret `GMAIL_APP_PASSWORD` (set 19 Dec 2026).
 
 `taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
 
 ## Changelog
+- v78b (19 Dec 2026, evening): alerts moved to Google Apps Script; the GitHub schedule is off (manual backup only).
 - v78 (19 Dec 2026): email alerts (see "Email alerts"). Header label v78.
 - v72 (8 Dec 2026): Sab and Dom buttons added after Ven, in the task sheet's Data section and in the bulk bar. They move the task to the next Saturday / Sunday after today, keeping any set time. Header label v72.
 - v71 (7 Dec 2026): the bulk bar's single Lunedì button is replaced by Lun Mar Mer Gio Ven, the same as the task sheet. Each moves every selected task to the next such day after today, keeping any set time, with "Annulla". Header label v71.

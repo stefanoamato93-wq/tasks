@@ -1,15 +1,11 @@
-name: Task email alerts
+name: Task email alerts (manual backup)
 
+# The real alerts run in Google Apps Script (alerts/apps-script.gs), every 5 min.
+# GitHub's schedule ran hours late, so it is off. Run this by hand only if needed.
 on:
-  schedule:
-    - cron: "*/5 * * * *"   # GitHub may run it 5-15 min late
   workflow_dispatch:
 
 permissions: {}
-
-concurrency:
-  group: alerts
-  cancel-in-progress: false
 
 jobs:
   alerts:
