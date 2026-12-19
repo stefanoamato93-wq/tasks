@@ -358,7 +358,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v77</span>
+      <span class="ver">v78</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -522,6 +522,11 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <input type="date" id="sDate">
       <input type="time" id="sTime">
       <button id="sNoTime" title="Togli ora" style="flex:0 0 auto;padding:6px 10px;color:#ff6b6b">✕ ora</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span style="flex:0 0 auto;color:var(--muted);font-size:14px">Avviso mail se non fatta alle</span>
+      <input type="time" id="sAlert">
+      <button id="sNoAlert" title="Togli avviso" style="flex:0 0 auto;padding:6px 10px;color:#ff6b6b">Togli</button>
     </div>
 
     </div>
@@ -1899,6 +1904,8 @@ function renderSheet() {
   if (document.activeElement !== $("sDate")) $("sDate").value = d ? dayKey(d) : "";
   if (document.activeElement !== $("sTime")) $("sTime").value = d && hasTime(r) ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "";
   $("sNoTime").style.display = d && hasTime(r) ? "" : "none";
+  if (document.activeElement !== $("sAlert")) $("sAlert").value = r.alert || "";
+  $("sNoAlert").style.display = r.alert ? "" : "none";
   $("sHeavy").classList.toggle("on", !!r.heavy);
   $("sHeavy").textContent = r.heavy ? "✓ Pesante" : "Pesante";
   // categories
@@ -2051,6 +2058,9 @@ $("sTitle").addEventListener("input", () => { $("sTitle").value = $("sTitle").va
 $("sTitle").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("sTitle").blur(); } });
 $("sNotes").onchange = flushText;
 // "heavy" flag: a big task; shows an orange "Pesante" tag in the list
+// email alert: GitHub Action (.github/workflows/alerts.yml) mails if not done by this time on the due day
+$("sAlert").onchange = () => { if (sheetId) update(tRef(sheetId), { alert: $("sAlert").value || null, alertSent: null }); };
+$("sNoAlert").onclick = () => { if (!sheetId) return; $("sAlert").value = ""; update(tRef(sheetId), { alert: null, alertSent: null }); };
 $("sHeavy").onclick = () => { const r = cur(); if (r) update(tRef(r.id), { heavy: r.heavy ? null : true }); };
 $("sDup").onclick = () => {
   const r = cur(); if (!r) return;

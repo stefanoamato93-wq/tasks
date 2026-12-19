@@ -1,0 +1,29 @@
+name: Task email alerts
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub may run it 5-15 min late
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/alerts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python .github/alerts/send_alerts.py
+        env:
+          GMAIL_USER: stefanoamato93@gmail.com
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: stefanoamato93@gmail.com

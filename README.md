@@ -65,7 +65,17 @@ Needs iPhone Settings > App > Comandi > Avanzate > "Consenti condivisione grandi
 Shortcuts cannot read a reminder's repeat rule, so repeats are set by hand in the app.
 31 Oct 2026: the first full import sent dates as Italian text with the title stuck on (`1 nov 2026, 00:00Affitto`); all 184 were rewritten once to `YYYY-MM-DD[THH:MM]`.
 
+## Email alerts (v78, 19 Dec 2026)
+In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Saves `alert: "HH:MM"` on the task (Togli clears it). Works with the PC off:
+- `.github/workflows/alerts.yml` runs every 5 min on GitHub (GitHub can be 5-15 min late) and calls `.github/alerts/send_alerts.py`.
+- The script reads `taskApp/tasks` over REST. A task that is not done, with `alert` set, whose due day (Europe/Rome) is today and past the alert time, or already past, gets one mail from `stefanoamato93@gmail.com` to `ALERT_TO` (same Gmail). Then it writes `alertSent: "<due day>"`, so each due day mails once. Undated tasks count as due every day. A repeating task mails again on its next date. Changing the alert time clears `alertSent`.
+- Needs the repo secret `GMAIL_APP_PASSWORD` (Gmail app password, Google account > Security > 2-Step Verification > App passwords). Test: Actions > Task email alerts > Run workflow.
+- GitHub turns off scheduled workflows after 60 days with no commits on the repo; re-enable in the Actions tab if that happens.
+
+`taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
+
 ## Changelog
+- v78 (19 Dec 2026): email alerts (see "Email alerts"). Header label v78.
 - v72 (8 Dec 2026): Sab and Dom buttons added after Ven, in the task sheet's Data section and in the bulk bar. They move the task to the next Saturday / Sunday after today, keeping any set time. Header label v72.
 - v71 (7 Dec 2026): the bulk bar's single Lunedì button is replaced by Lun Mar Mer Gio Ven, the same as the task sheet. Each moves every selected task to the next such day after today, keeping any set time, with "Annulla". Header label v71.
 - v70 (6 Dec 2026): on the phone, scrolling the search results no longer clears the search. Only a real tap outside the search box, results or open task clears it (click instead of pointerdown). Header label v70.
