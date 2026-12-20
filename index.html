@@ -27,7 +27,7 @@
     /* 125vh = full screen height, because body zoom .8 shrinks vh too */
     nav { position:sticky; top:14px; align-self:flex-start; max-height:calc(125vh - 36px); overflow-y:auto; }
   }
-  main { flex:1; min-width:0; }
+  main { flex:1; min-width:0; overflow-x:clip; }
   header { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
   header h1 { font-size:22px; margin:0; flex:1; display:flex; align-items:center; gap:8px; }
   .today { color:var(--muted); font-size:14px; text-transform:capitalize; flex:1; text-align:center; }
@@ -358,7 +358,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v78</span>
+      <span class="ver">v79</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -772,6 +772,16 @@ function shiftDay(n) {
   const d = keyToDate(curDay()); d.setDate(d.getDate() + n);
   selDay = dayKey(d) === todayStr() ? null : dayKey(d);
   renderAll();
+  slideDay(n);
+}
+// v79: the new day slides in fast from the side it comes from (next day from the right, previous from the left)
+function slideDay(n) {
+  const el = $("listView");
+  if (!el || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = (n > 0 ? 1 : -1) * Math.min(120, el.offsetWidth * 0.35);
+  el.getAnimations().forEach(a => a.cancel());
+  el.animate([{ transform: "translateX(" + from + "px)", opacity: 0.2 }, { transform: "translateX(0)", opacity: 1 }],
+    { duration: 160, easing: "cubic-bezier(.2,.8,.3,1)" });
 }
 
 // ---------- sub-tasks (GoodTask format inside notes: "- [ ] text" / "- [x] text") ----------

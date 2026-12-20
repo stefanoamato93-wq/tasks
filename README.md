@@ -75,6 +75,7 @@ In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Sav
 `taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
 
 ## Changelog
+- v79 (20 Dec 2026): changing day (arrows or swipe) slides the list in fast, 160 ms: next day from the right, previous from the left. Header label v79.
 - v78b (19 Dec 2026, evening): alerts moved to Google Apps Script; the GitHub schedule is off (manual backup only).
 - v78 (19 Dec 2026): email alerts (see "Email alerts"). Header label v78.
 - v72 (8 Dec 2026): Sab and Dom buttons added after Ven, in the task sheet's Data section and in the bulk bar. They move the task to the next Saturday / Sunday after today, keeping any set time. Header label v72.
