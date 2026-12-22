@@ -236,6 +236,10 @@
   .bulkBtns { display:flex; flex-wrap:wrap; gap:6px; }
   .bulkBtns button, .bulkBtns select { padding:8px 11px; font-size:14px; }
   .bulkBtns button:disabled, .bulkBtns select:disabled { opacity:.4; }
+/* v80: "Data…" = native calendar picker laid over the button, so one tap opens it on phone and laptop */
+.bulkDate { position:relative; display:inline-flex; }
+.bulkDate input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; padding:0; border:0; }
+.bulkDate input:disabled { pointer-events:none; }
   body.selecting .bottom { display:none !important; }
   body.selecting .wrap { padding-bottom:190px; }
   .dayPick { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; }
@@ -358,7 +362,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v79</span>
+      <span class="ver">v80</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -462,6 +466,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <button data-b="wd5">Ven</button>
     <button data-b="wd6">Sab</button>
     <button data-b="wd0">Dom</button>
+    <span class="bulkDate"><button id="bulkDateBtn" tabindex="-1">Data…</button><input type="date" id="bulkDate" aria-label="Scegli data"></span>
     <button data-b="none">Senza data</button>
     <button data-b="cat">Categoria…</button>
     <select id="bulkRep">
@@ -1789,7 +1794,7 @@ function updateBulkBar() {
   if (!selMode) return;
   for (const id of [...sel]) if (!rows.some(r => r.id === id)) sel.delete(id);
   $("bulkCount").textContent = sel.size + (sel.size === 1 ? " selezionato" : " selezionati");
-  document.querySelectorAll("#bulkBar .bulkBtns button, #bulkRep").forEach(b => b.disabled = !sel.size);
+  document.querySelectorAll("#bulkBar .bulkBtns button, #bulkRep, #bulkDate").forEach(b => b.disabled = !sel.size);
 }
 $("selBtn").onclick = () => setSelMode(!selMode);
 $("bulkExit").onclick = () => setSelMode(false);
@@ -1843,6 +1848,14 @@ document.querySelectorAll("#bulkBar [data-b]").forEach(b => b.onclick = () => {
     return { due: keepTime(r, addInterval(base, { freq: k === "+1d" ? "day" : "week", every: 1 })) };
   }, "Data cambiata");
 });
+// v80: pick any date from the calendar for all selected tasks (keeps any set time)
+$("bulkDate").addEventListener("click", e => { try { e.target.showPicker && e.target.showPicker(); } catch (_) {} });
+$("bulkDate").onchange = () => {
+  const v = $("bulkDate").value; $("bulkDate").value = "";
+  if (!v || !sel.size) return;
+  const [y, m, d] = v.split("-").map(Number);
+  bulkUpdate(r => ({ due: keepTime(r, new Date(y, m - 1, d)) }), "Data cambiata");
+};
 $("bulkRep").onchange = () => {
   const v = $("bulkRep").value; $("bulkRep").value = "";
   if (!v || !sel.size) return;

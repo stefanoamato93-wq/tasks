@@ -75,6 +75,7 @@ In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Sav
 `taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
 
 ## Changelog
+- v80 (22 Dec 2026): the bulk bar has a "Data…" button (after Dom). It opens the calendar; the picked date goes to every selected task, keeping any set time, with "Annulla". The native date input lies invisible over the button (`#bulkDate`). Header label v80.
 - v79 (20 Dec 2026): changing day (arrows or swipe) slides the list in fast, 160 ms: next day from the right, previous from the left. Header label v79.
 - v78b (19 Dec 2026, evening): alerts moved to Google Apps Script; the GitHub schedule is off (manual backup only).
 - v78 (19 Dec 2026): email alerts (see "Email alerts"). Header label v78.
