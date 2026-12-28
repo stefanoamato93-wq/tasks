@@ -173,6 +173,7 @@
   .cal .day.ooo { background:repeating-linear-gradient(135deg, var(--card) 0 8px, var(--soft) 8px 16px); }
   .cal .oooTag { float:right; font-size:10px; font-weight:700; color:#fff; background:#8a5cf6; border-radius:4px; padding:0 4px; }
   .cal .oooTag.auto { background:#12a594; }
+  .rowInner .mv.rientro { color:#12a594; font-weight:600; }
   /* v83: stacked view - every task of the day, full title on up to 2 lines */
   #calStack.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .cal.stacked .day { min-height:120px; align-self:stretch; }
@@ -378,7 +379,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v83</span>
+      <span class="ver">v84</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -482,6 +483,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <button data-b="tomorrow">Domani</button>
     <button data-b="+1d">+1 g</button>
     <button data-b="+1w">+1 sett</button>
+<button data-b="rientro" title="Al primo giorno non OOO">Rientro</button>
     <button data-b="wd1">Lun</button>
     <button data-b="wd2">Mar</button>
     <button data-b="wd3">Mer</button>
@@ -543,6 +545,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <button data-d="wd0">Dom</button>
     </div>
     <div class="btns b4" style="margin-bottom:8px">
+      <button data-d="rientro" title="Al primo giorno non OOO" style="grid-column:1/-1">Rientro (primo giorno non OOO)</button>
       <button data-d="-1w">−1 sett</button><button data-d="+1w">+1 sett</button>
       <button data-d="-1m">−1 mese</button><button data-d="+1m">+1 mese</button>
     </div>
@@ -1120,6 +1123,24 @@ function holidayOf(k) { return IT_HOL[k.slice(5)] || easterOf(+k.slice(0, 4))[k]
 const isManualOoo = k => !!(settings && settings.ooo && settings.ooo[k]);
 function oooLabel(k) { return holidayOf(k) || (ferieDays[k] ? "Ferie" : isManualOoo(k) ? "OOO" : null); }
 function isOoo(k) { return isManualOoo(k) || !!ferieDays[k] || !!holidayOf(k); }
+// v84: "Rientro" = next day that is not OOO, counted from the task's own day when later than
+// today, else from today. Work tasks also skip weekends. Returns null when that is just +1.
+function rientroDay(r) {
+  const today = startOfDay(new Date()), dd = dueDate(r);
+  const base = dd && startOfDayRaw(dd) > today ? startOfDayRaw(dd) : today;
+  const work = isWorkList(listOf(r));
+  const t = nextFreeDay(base, work);
+  const plain = new Date(base);
+  do { plain.setDate(plain.getDate() + 1); } while (work && (plain.getDay() === 0 || plain.getDay() === 6));
+  return dayKey(t) === dayKey(plain) && !isOoo(dayKey(base)) ? null : t;
+}
+function moveRientro(id) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  closeSwiped && closeSwiped();
+  const t = rientroDay(r) || nextFreeDay(startOfDay(new Date()), isWorkList(listOf(r)));
+  const due = keepTime(r, t), old = r.due === undefined ? null : r.due;
+  update(tRef(id), { due }).then(() => toast("Rientro → " + fmtDue({ due }), "Annulla", () => update(tRef(id), { due: old })));
+}
 function moveTomorrow(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
   closeSwiped();
@@ -1490,6 +1511,12 @@ function row(r, opts = {}) {
     // computer: +1W replaces the category button (category move stays on right-click)
     const pw = document.createElement("button"); pw.className = "mv p1"; pw.title = "Tra una settimana"; pw.textContent = "+1W";
     pw.onclick = e => { e.stopPropagation(); moveNextWeek(r.id); };
+    // v84: only when OOO days are in the way
+    if (rientroDay(r)) {
+      const pr = document.createElement("button"); pr.className = "mv p1 rientro"; pr.title = "Al primo giorno non OOO"; pr.textContent = "Rientro";
+      pr.onclick = e => { e.stopPropagation(); moveRientro(r.id); };
+      inner.append(pr);
+    }
     inner.append(p1, pw, del);
     li.addEventListener("contextmenu", e => { e.preventDefault(); openMove(r.id); });
     const sw = document.createElement("button"); sw.className = "swipeDel"; sw.textContent = "Elimina";
@@ -1506,6 +1533,11 @@ function row(r, opts = {}) {
     p1.onclick = e => { e.stopPropagation(); moveTomorrow(r.id); };
     const pw = document.createElement("button"); pw.className = "mv p1"; pw.title = "Tra una settimana (sposta il task reale)"; pw.textContent = "+1W";
     pw.onclick = e => { e.stopPropagation(); moveNextWeek(r.id); };
+    if (rientroDay(r)) {
+      const pr = document.createElement("button"); pr.className = "mv p1 rientro"; pr.title = "Al primo giorno non OOO (sposta il task reale)"; pr.textContent = "Rientro";
+      pr.onclick = e => { e.stopPropagation(); moveRientro(r.id); };
+      inner.append(pr);
+    }
     // invisible ✕ placeholder so +1D / +1W line up with the other rows
     const ph = document.createElement("button"); ph.className = "del"; ph.textContent = "✕";
     ph.style.visibility = "hidden"; ph.tabIndex = -1; ph.setAttribute("aria-hidden", "true");
@@ -1955,6 +1987,7 @@ document.querySelectorAll("#bulkBar [data-b]").forEach(b => b.onclick = () => {
   const today = startOfDay(new Date());
   bulkUpdate(r => {
     if (k === "none") return { due: null };
+    if (k === "rientro") return { due: keepTime(r, rientroDay(r) || nextFreeDay(today, isWorkList(listOf(r)))) };
     if (k === "today") return { due: keepTime(r, today) };
     if (k === "tomorrow") { const t = new Date(today); t.setDate(t.getDate() + 1); return { due: keepTime(r, t) }; }
     if (k.startsWith("wd")) {
@@ -2151,6 +2184,7 @@ function setDue(d, keepTime) {
 document.querySelectorAll("#sheet [data-d]").forEach(b => b.onclick = () => {
   const r = cur(); if (!r) return;
   const k = b.dataset.d;
+  if (k === "rientro") return setDue(rientroDay(r) || nextFreeDay(startOfDay(new Date()), isWorkList(listOf(r))), true);
   if (k === "none") return setDue(null);
   if (k === "today") return setDue(new Date(), true);
   if (k === "tomorrow") { const t = new Date(); t.setDate(t.getDate() + 1); return setDue(t, true); }
