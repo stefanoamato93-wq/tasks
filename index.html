@@ -418,7 +418,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v90</span>
+      <span class="ver">v91</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1603,7 +1603,7 @@ function drawArea(box, cols, order, used, todayK) {
   if (fi >= 0) {
     const x0 = ti >= 0 ? X(ti) : X(fi);
     svg += `<rect x="${x0}" y="${T}" width="${W - R - x0}" height="${ph}" fill="#1c1c1e" fill-opacity=".45"/>`;
-    if (ti >= 0) svg += `<line x1="${x0}" x2="${x0}" y1="${T}" y2="${T + ph}" stroke="var(--accent)" stroke-dasharray="3 3"/><text class="ax" x="${x0}" y="${T - 2}" text-anchor="middle" style="fill:var(--accent)">oggi</text>`;
+    if (ti >= 0) svg += `<line x1="${x0}" x2="${x0}" y1="${T}" y2="${T + ph}" stroke="var(--accent)" stroke-dasharray="3 3"/><text class="ax" x="${x0}" y="${T - 2}" text-anchor="${x0 > W - R - 20 ? "end" : "middle"}" style="fill:var(--accent)">oggi</text>`;
   }
   const lstep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(pw / 64))));
   for (let i = 0; i < n; i += lstep) { const d = cols[i].date; svg += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i + lstep >= n && X(i) > W - R - 20 ? "end" : "middle"}">${d.getDate()}/${d.getMonth() + 1}</text>`; }
