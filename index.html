@@ -72,6 +72,14 @@
 .histList .rp { color:var(--muted); font-size:11px; margin-left:6px; }
 .chart .col.sel .stack { outline:2px solid var(--accent); }
 .chart .col.fut .stack { opacity:.55; }
+.chart.areaMode { display:block; padding:10px 8px 6px; overflow:hidden; height:280px; position:relative; }
+.chart.areaMode svg { display:block; width:100%; height:100%; }
+.chart.areaMode .ax { fill:var(--muted); font-size:11px; }
+.chart.areaMode .grid { stroke:rgba(255,255,255,.07); }
+.chart.areaMode .hit { fill:transparent; cursor:pointer; }
+.chart.areaMode .hit:hover { fill:rgba(255,255,255,.06); }
+.areaTip { position:absolute; pointer-events:none; background:var(--bg); color:var(--text); border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:6px 9px; font-size:12px; white-space:nowrap; display:none; z-index:2; }
+.areaTip .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
 .chart .col.split { border-left:1px dashed var(--muted); }
 .histGrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px; margin-top:6px; }
 .histBox { background:var(--card); color:var(--text); border-radius:12px; padding:12px 14px; }
@@ -410,7 +418,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v88</span>
+      <span class="ver">v89</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1553,6 +1561,72 @@ function hbars(el, rowsData, max) {
     el.append(w);
   }
 }
+// smooth stacked area (monotone cubic, so curves never overshoot between points)
+function smoothPath(pts) {
+  const n = pts.length;
+  if (n < 2) return pts.length ? `L${pts[0][0]},${pts[0][1]}` : "";
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1); }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  let d = "";
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${pts[i][0] + h},${pts[i][1] + t[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - t[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return d;
+}
+function drawArea(box, cols, order, used, todayK) {
+  const W = Math.max(320, box.clientWidth - 16), H = 262;
+  const L = 30, R = 8, T = 12, B = 22;
+  const n = cols.length, pw = W - L - R, ph = H - T - B;
+  const series = order.map(name => ({ name, v: cols.map(c => c.items.filter(e => e.list === name).length) })).filter(sr => sr.v.some(x => x));
+  series.forEach(sr => used.add(sr.name));
+  const tot = cols.map(c => c.items.length);
+  const max = Math.max(1, ...tot);
+  const step = max <= 5 ? 1 : max <= 12 ? 2 : max <= 30 ? 5 : max <= 60 ? 10 : 20;
+  const top = Math.ceil(max / step) * step;
+  const X = i => L + (n === 1 ? pw / 2 : i * pw / (n - 1));
+  const Y = v => T + ph - v / top * ph;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  for (let v = 0; v <= top; v += step) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  const base = cols.map(() => 0);
+  for (const sr of series) {
+    const lo = base.slice(), hi = base.map((b, i) => b + sr.v[i]);
+    const up = hi.map((v, i) => [X(i), Y(v)]), dn = lo.map((v, i) => [X(i), Y(v)]).reverse();
+    svg += `<path d="M${up[0][0]},${up[0][1]}${smoothPath(up)}L${dn[0][0]},${dn[0][1]}${smoothPath(dn)}Z" fill="${colorOf(sr.name)}" fill-opacity=".85" stroke="${colorOf(sr.name)}" stroke-width="1"/>`;
+    hi.forEach((v, i) => base[i] = v);
+  }
+  // future part lighter, today marked
+  const ti = cols.findIndex(c => c.week ? (todayK >= c.key && todayK < dayKey(new Date(c.date.getTime() + 7 * 864e5))) : c.key === todayK);
+  const fi = ti >= 0 ? ti : cols.findIndex(c => c.key > todayK);
+  if (fi >= 0) {
+    const x0 = ti >= 0 ? X(ti) : X(fi);
+    svg += `<rect x="${x0}" y="${T}" width="${W - R - x0}" height="${ph}" fill="#1c1c1e" fill-opacity=".45"/>`;
+    if (ti >= 0) svg += `<line x1="${x0}" x2="${x0}" y1="${T}" y2="${T + ph}" stroke="var(--accent)" stroke-dasharray="3 3"/><text class="ax" x="${x0}" y="${T - 2}" text-anchor="middle" style="fill:var(--accent)">oggi</text>`;
+  }
+  const lstep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(pw / 64))));
+  for (let i = 0; i < n; i += lstep) { const d = cols[i].date; svg += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1}</text>`; }
+  const cw = n === 1 ? pw : pw / (n - 1);
+  cols.forEach((c, i) => svg += `<rect class="hit" data-i="${i}" x="${X(i) - cw / 2}" y="${T}" width="${cw}" height="${ph}"/>`);
+  svg += `</svg>`;
+  box.innerHTML = svg + `<div class="areaTip"></div>`;
+  const tip = box.querySelector(".areaTip");
+  box.querySelectorAll(".hit").forEach(h => {
+    const i = +h.dataset.i, c = cols[i];
+    h.onmouseenter = () => {
+      const d = c.date;
+      tip.innerHTML = `<b>${c.week ? "sett. " : ""}${esc(longDate(d))}</b> · ${tot[i]}<br>` +
+        series.filter(sr => sr.v[i]).reverse().map(sr => `<span class="dot" style="background:${colorOf(sr.name)}"></span>${esc(sr.name)} ${sr.v[i]}`).join("<br>");
+      tip.style.display = "block";
+      const px = X(i) / W * box.clientWidth;
+      tip.style.left = Math.min(box.clientWidth - tip.offsetWidth - 6, Math.max(6, px + 12)) + "px";
+      tip.style.top = "14px";
+    };
+    h.onmouseleave = () => tip.style.display = "none";
+    if (!c.week) h.onclick = () => openDay(c.key);
+  });
+}
 function renderHist() {
   $("hRange").value = /^\d+$/.test(hState.range || "") ? "-" + hState.range : (hState.range || "-30");
   if (!$("hRange").value) $("hRange").value = "-30";
@@ -1577,13 +1651,14 @@ function renderHist() {
   const names = allLists();
   const order = names.concat([...new Set(items.map(e => e.list))].filter(x => !names.includes(x)));
   const nDays = Math.round((startOfDay(to) - startOfDay(from)) / 864e5) + 1;
-  const weekly = nDays > 62;
+  const areaMode = nDays > 31;          // v89: many days -> smooth stacked area instead of bars
+  const weekly = nDays > 120;
   const cols = [];
   if (!weekly) {
     for (let i = 0; i < nDays; i++) {
       const d = new Date(from); d.setDate(d.getDate() + i);
       const k = dayKey(d);
-      cols.push({ key: k, label: (k === todayK ? "oggi" : WD[d.getDay()]) + "<br>" + d.getDate(), items: byDay[k] || [],
+      cols.push({ key: k, date: d, label: (k === todayK ? "oggi" : WD[d.getDay()]) + "<br>" + d.getDate(), items: byDay[k] || [],
         cls: (k === todayK ? "now split" : "") + (k > todayK ? " fut" : "") + (d.getDay() === 0 || d.getDay() === 6 ? " we" : "") });
     }
   } else {
@@ -1591,19 +1666,21 @@ function renderHist() {
     while (d <= to) {
       const we = new Date(d); we.setDate(we.getDate() + 7);
       const k0 = dayKey(d), k1 = dayKey(we);
-      cols.push({ key: k0, label: "sett<br>" + d.getDate() + "/" + (d.getMonth() + 1), items: items.filter(e => e.k >= k0 && e.k < k1), cls: k0 > todayK ? "fut" : "" });
+      cols.push({ key: k0, week: true, date: new Date(d), label: "sett<br>" + d.getDate() + "/" + (d.getMonth() + 1), items: items.filter(e => e.k >= k0 && e.k < k1), cls: k0 > todayK ? "fut" : "" });
       d = we;
     }
   }
   const nPast = items.filter(e => !e.fut).length, nFut = items.length - nPast;
   $("hInfo").textContent = longDate(from) + " – " + longDate(to) + ": " +
     (nPast ? nPast + " completati" : "") + (nPast && nFut ? ", " : "") + (nFut ? nFut + " da fare (ripetizioni incluse, barre chiare)" : "") +
-    (!items.length ? "nessun task" : "") + (weekly ? ". Barre per settimana." : ". Tocca una barra per aprire il giorno.");
+    (!items.length ? "nessun task" : "") + (weekly ? ". Un punto per settimana." : areaMode ? ". Tocca il grafico per aprire il giorno." : ". Tocca una barra per aprire il giorno.");
   // 1) per day
   const max = Math.max(1, ...cols.map(c => c.items.length));
   const box = $("hChart"); box.innerHTML = "";
+  box.classList.toggle("areaMode", areaMode);
   const used = new Set();
-  for (const c of cols) {
+  if (areaMode) drawArea(box, cols, order, used, todayK);
+  else for (const c of cols) {
     const col = document.createElement("div"); col.className = "col " + (c.cls || "");
     col.title = c.items.length + " task";
     const n = document.createElement("div"); n.className = "n"; n.textContent = c.items.length || "";
@@ -1623,7 +1700,7 @@ function renderHist() {
     box.append(col);
   }
   const ti = cols.findIndex(c => c.key === todayK);
-  box.scrollLeft = ti >= 0 ? Math.max(0, box.children[ti].offsetLeft - box.clientWidth / 2) : box.scrollWidth;
+  if (!areaMode) box.scrollLeft = ti >= 0 ? Math.max(0, box.children[ti].offsetLeft - box.clientWidth / 2) : box.scrollWidth;
   $("hLegend").innerHTML = "";
   for (const name of order) if (used.has(name)) {
     const sp = document.createElement("span"); sp.innerHTML = `<span class="dot" style="background:${colorOf(name)}"></span>${esc(name)}`;
