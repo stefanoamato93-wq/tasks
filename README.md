@@ -31,6 +31,8 @@ Firebase Realtime Database, project `groceries-d6616` (same as gym/grocery/calen
 | `created` | server timestamp |
 
 `taskApp/lists/{key}`: `{ name, color, order }` (key = name with `. # $ [ ] /` replaced by `_`). Lists without an entry get a palette colour by name hash; lists without `order` sort after, by name.
+`taskApp/history/{taskId}_{ms}`: `{ id, title, list, at, rep }`, one entry per completion (v87). Written on every tick (one-off and repeat), removed by the toast's Annulla. Kept when a completed task is deleted, so the Storico survives Elimina vecchi / tutti. On load, completed tasks with `doneAt` and the `lastDone` of repeats are copied in if missing (backfill), so history starts from what was already there. `histValid` hides entries a shake-undo reverted.
+
 `taskApp/settings`: `{ defaultList }` (falls back to `1 Urg And Imp`).
 
 **New tasks without `created`** (Siri, anything saved outside the app) get stamped on first sight: `created`, plus `list` = default list and `due` = today when missing (not for `source: goodtask`). So a Siri task lands in the default list for the day the app first sees it.
@@ -51,6 +53,7 @@ The node is open in the RTDB rules: `"taskApp": { ".read": true, ".write": true 
 - **Categories:** "✏️ Modifica elenchi" in the sidebar: ↑/↓ reorder, ✎ rename (updates every task in it, and the default if it was the default), tap the dot to change colour (centred swatch picker + "Altro colore"; the native picker alone opened off-screen), + Nuovo.
 - **Calendar** opens on the current week: a rolling 6-week grid from this Monday; ‹ › (or swipe) move 4 weeks; past days are dimmed.
 - **Completed** tasks are hidden from every view except "Completati", which has "Elimina tutti" and "Elimina vecchi (n)" with an age picker (> 1 giorno, 3 giorni, 1/2 settimane, 1/3/6 mesi, 1 anno; default 1 settimana, remembered in `localStorage.tasksOldAge`). It deletes only tasks completed before that age, or with no completion time; asks once, 3 s Annulla.
+- **Storico** (v87, sidebar below Carico per giorno): completed tasks in the past, per day. Filters: period (7 / 14 / 30 giorni, 3 mesi, 1 anno, Tutto, Date a scelta with from/to), category, type (ripetuti / singoli), text. Bar chart per day (per week above 62 days), stacked by category colour; tap a bar to jump to that day. Below, one block per day, newest first, tasks by completion time with category and hh:mm; tap opens the task if it still exists. Filters remembered in `localStorage.tasksHist`.
 - **Repeating tasks:** ticking moves the due date to the next occurrence (skipping past dates) and resets sub-tasks. The calendar also shows future repeats (tick disabled there).
 - **Sub-tasks** show as "☑ 2/5" on the task; tap to open them inline with round ticks and a "+ sotto-task" field.
 
@@ -75,6 +78,7 @@ In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Sav
 `taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
 
 ## Changelog
+- v87 (28 Dec 2026): Storico view (history of completed tasks per day, past dates, filters on period/category/type/text, chart + day list). New node `taskApp/history` logs every completion, backfilled from existing `doneAt` / `lastDone`. Header label v87.
 - v86 (28 Dec 2026): tasks inside each calendar day are ordered like the sidebar lists (Start of Day, Startup Routines, Urg / Imp ... End of Day; `allLists()` order), then by time. Before they were by time only. Header label v86.
 - v85 (28 Dec 2026): bulk select works in Calendario. In select mode a tap on a task chip selects it (a future repeat copy selects its real task) instead of opening it; a tap on the day itself selects/unselects all the real tasks of that day. Selected chips get a white outline, the others fade. The bulk bar (incl. Rientro) then acts on them. Header label v85.
 - v84 (28 Dec 2026): "Rientro" = move to the first day that is not OOO (counted from the task's own day if later than today, else from today; work tasks also skip weekends; time kept, "Annulla"). On rows it shows (teal) only when OOO days are in the way, i.e. when it differs from +1D. Also in the bulk bar (after +1 sett) and in the task editor (full-width button above ±1 sett). Header label v84.

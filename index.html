@@ -56,6 +56,21 @@
   .chart .col.late .lbl { color:var(--late); }
   .chartLegend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:12px 4px; font-size:13px; color:var(--muted); }
   .chartLegend span { display:inline-flex; align-items:center; gap:6px; }
+.histFilters { display:flex; flex-wrap:wrap; gap:8px; margin:0 2px 10px; }
+.histFilters select, .histFilters input { padding:7px 10px; font-size:16px; }
+.histFilters input[type=date] { color-scheme:dark; }
+.histFilters #hQ { flex:1 1 160px; min-width:0; }
+.histFilters .hidden { display:none; }
+.histDay { margin:18px 2px 6px; font-size:14px; font-weight:700; color:var(--text); display:flex; justify-content:space-between; scroll-margin-top:70px; }
+.histDay .c { color:var(--muted); font-weight:400; }
+.histList { list-style:none; margin:0; padding:0; }
+.histList li { display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--card); border-radius:10px; margin-bottom:4px; cursor:pointer; }
+.histList li.gone { cursor:default; opacity:.75; }
+.histList .dot { width:9px; height:9px; border-radius:50%; flex:none; }
+.histList .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+.histList .m { color:var(--muted); font-size:12px; white-space:nowrap; }
+.histList .rp { color:var(--muted); font-size:11px; margin-left:6px; }
+.chart .col.sel .stack { outline:2px solid var(--accent); }
   .doneBar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:0 2px 12px; }
 .doneBar select { padding:7px 10px; }
   .doneBar span { color:var(--muted); font-size:14px; }
@@ -382,7 +397,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v86</span>
+      <span class="ver">v87</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -427,6 +442,33 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
       <div class="chartNote">Task aperti per giorno, prossime 3 settimane (ripetizioni incluse). Tocca una barra per aprire il giorno.</div>
       <div class="chart" id="chart"></div>
       <div class="chartLegend" id="chartLegend"></div>
+    </div>
+
+    <div id="histView" class="hidden">
+      <div class="histFilters">
+        <select id="hRange" title="Periodo">
+          <option value="7">Ultimi 7 giorni</option>
+          <option value="14">Ultimi 14 giorni</option>
+          <option value="30" selected>Ultimi 30 giorni</option>
+          <option value="90">Ultimi 3 mesi</option>
+          <option value="365">Ultimo anno</option>
+          <option value="all">Tutto</option>
+          <option value="custom">Date a scelta</option>
+        </select>
+        <input type="date" id="hFrom" title="Dal" class="hidden">
+        <input type="date" id="hTo" title="Al" class="hidden">
+        <select id="hList" title="Categoria"></select>
+        <select id="hType" title="Tipo">
+          <option value="all">Tutti i tipi</option>
+          <option value="rep">Solo ripetuti</option>
+          <option value="one">Solo singoli</option>
+        </select>
+        <input id="hQ" placeholder="Filtra per testo" autocomplete="off">
+      </div>
+      <div class="chartNote" id="hInfo"></div>
+      <div class="chart" id="hChart"></div>
+      <div class="chartLegend" id="hLegend"></div>
+      <div id="hDays"></div>
     </div>
 
     <div id="doneView" class="hidden">
@@ -635,6 +677,7 @@ const IC = {
   work:    SVG('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'),
   home:    SVG('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>'),
   note:    SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>'),
+  hist:    SVG('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/>'),
   search:  SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
   select:  SVG('<rect x="3" y="3" width="7" height="7" rx="1.5"/><path d="m4.8 6.5 1.4 1.4L8.6 5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   repeat:  SVG('<path d="m17 2 3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="m7 22-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
@@ -882,15 +925,33 @@ onValue(tasksRef, snap => {
     }
   }
   loaded = true;
+  backfillHist();
   renderFromDb();
   saveCache();
 }, e => { $("listView").innerHTML = `<div class="empty">Errore: ${e.message}</div>`; });
 onValue(ref(db, "taskApp/lists"), snap => { listMeta = snap.val() || {}; renderFromDb(); saveCache(); }, () => {});
+// v87: completion log (taskApp/history), kept even after a completed task is deleted
+let hist = {}, histLoaded = false;
+onValue(ref(db, "taskApp/history"), snap => { hist = snap.val() || {}; histLoaded = true; backfillHist(); if (view === "@hist") renderFromDb(); }, () => {});
+const histKey = (id, at) => id + "_" + at;
+const histEntry = (r, at, rep) => ({ id: r.id, title: r.title || "", list: listOf(r), at, rep: !!rep });
+function logDone(r, at, rep) { fbUpdate(ref(db, "taskApp/history/" + histKey(r.id, at)), histEntry(r, at, rep)).catch(() => {}); }
+function unlogDone(r, at) { if (at) fbRemove(ref(db, "taskApp/history/" + histKey(r.id, at))).catch(() => {}); }
+// first run: copy what the tasks already know (completed one-offs, last completion of repeats) into the log
+function backfillHist() {
+  if (!histLoaded || !live) return;
+  const upd = {};
+  for (const r of rows) {
+    if (r.done && r.doneAt && !hist[histKey(r.id, r.doneAt)]) upd[histKey(r.id, r.doneAt)] = histEntry(r, r.doneAt, false);
+    if (r.repeat && r.repeat.freq && r.lastDone && !hist[histKey(r.id, r.lastDone)]) upd[histKey(r.id, r.lastDone)] = histEntry(r, r.lastDone, true);
+  }
+  if (Object.keys(upd).length) fbUpdate(ref(db, "taskApp/history"), upd).catch(() => {});
+}
 onValue(ref(db, "taskApp/settings"), snap => { settings = snap.val() || {}; renderFromDb(); saveCache(); }, () => {});
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const isSpecial = v => v.startsWith("@");
-const VIEW_NAMES = { "@today": "Oggi", "@tomorrow": "Domani", "@nextmon": "Lunedì prossimo", "@calendar": "Calendario", "@all": "Tutti", "@done": "Completati", "@chart": "Carico per giorno" };
+const VIEW_NAMES = { "@today": "Oggi", "@tomorrow": "Domani", "@nextmon": "Lunedì prossimo", "@calendar": "Calendario", "@all": "Tutti", "@done": "Completati", "@chart": "Carico per giorno", "@hist": "Storico" };
 // open the day page ("Oggi" view moved to day k)
 function openDay(k) {
   view = "@today"; localStorage.setItem("tasksView", view);
@@ -931,17 +992,19 @@ function renderAll() {
   $("calendar").classList.toggle("hidden", view !== "@calendar");
   $("doneView").classList.toggle("hidden", view !== "@done");
   $("chartView").classList.toggle("hidden", view !== "@chart");
-  $("listView").classList.toggle("hidden", view === "@calendar" || view === "@done" || view === "@chart");
-  $("addForm").classList.toggle("hidden", view === "@done" || view === "@chart");
+  $("histView").classList.toggle("hidden", view !== "@hist");
+  $("listView").classList.toggle("hidden", view === "@calendar" || view === "@done" || view === "@chart" || view === "@hist");
+  $("addForm").classList.toggle("hidden", view === "@done" || view === "@chart" || view === "@hist");
   if (q) {
     // search covers every task (open and completed), whatever the view
-    $("calendar").classList.add("hidden"); $("doneView").classList.add("hidden"); $("chartView").classList.add("hidden");
+    $("calendar").classList.add("hidden"); $("doneView").classList.add("hidden"); $("chartView").classList.add("hidden"); $("histView").classList.add("hidden");
     $("listView").classList.remove("hidden");
     renderSearch();
   }
   else if (view === "@calendar") renderCalendar();
   else if (view === "@done") renderDone();
   else if (view === "@chart") renderChart();
+  else if (view === "@hist") renderHist();
   else renderTasks();
   document.querySelectorAll("#bar button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   const h = $("viewTitle"); h.innerHTML = "";
@@ -953,7 +1016,7 @@ function renderAll() {
   const onDay = view === "@today" && !q;
   $("dayNav").classList.toggle("off", !onDay);
   // counter of open tasks in every task list view (Oggi, Domani, Lunedì, Tutti, categories), on phone and computer
-  const listShown = !q && !["@calendar", "@done", "@chart"].includes(view);
+  const listShown = !q && !["@calendar", "@done", "@chart", "@hist"].includes(view);
   const dayView = { "@tomorrow": tomorrowStr(), "@nextmon": nextMonStr() }[view];
   const lblDate = onDay ? keyToDate(curDay()) : dayView ? keyToDate(dayView) : new Date();
   $("todayLabel").innerHTML = `<span class="dTxt">${esc(longDate(lblDate))}</span>` + (listShown ? `<span class="dayCnt">${dayCount}</span>` : "");
@@ -979,6 +1042,7 @@ function renderLists() {
   names.forEach((name, i) => ul.append(navItem(name, name, counts[name] || 0, i, names)));
   const sep2 = document.createElement("li"); sep2.className = "sep"; ul.append(sep2);
   ul.append(navItem("@chart", IC.chart + "Carico per giorno", ""));
+  ul.append(navItem("@hist", IC.hist + "Storico", ""));
   $("editListsBtn").innerHTML = editLists ? "✓ Fine" : IC.edit + " Modifica elenchi";
   $("newListBtn").classList.toggle("hidden", !editLists);
 }
@@ -1402,6 +1466,137 @@ function renderChart() {
   }
 }
 
+// ---------- Storico: completed tasks per day, in the past, with filters ----------
+const HF = "tasksHist";
+const hState = (() => { try { return JSON.parse(localStorage.getItem(HF) || "{}"); } catch (e) { return {}; } })();
+let hSelDay = null;
+function hSave() { localStorage.setItem(HF, JSON.stringify(hState)); }
+// an entry still counts unless the task shows it was undone (e.g. shake-undo)
+function histValid(e) {
+  const r = rows.find(x => x.id === e.id);
+  if (!r) return true;                       // task deleted: keep its history
+  if (e.rep) return !r.lastDone || r.lastDone >= e.at;
+  return !!r.done;
+}
+function histRange() {
+  const today = startOfDay(new Date());
+  const v = hState.range || "30";
+  if (v === "custom") {
+    const f = hState.from ? keyToDate(hState.from) : new Date(today.getTime() - 29 * 864e5);
+    const t = hState.to ? keyToDate(hState.to) : today;
+    return f <= t ? [startOfDay(f), startOfDay(t)] : [startOfDay(t), startOfDay(f)];
+  }
+  if (v === "all") return [null, today];
+  const f = new Date(today); f.setDate(f.getDate() - (+v - 1));
+  return [f, today];
+}
+function renderHist() {
+  // filter controls (kept on this device)
+  $("hRange").value = hState.range || "30";
+  const custom = $("hRange").value === "custom";
+  $("hFrom").classList.toggle("hidden", !custom); $("hTo").classList.toggle("hidden", !custom);
+  const hl = $("hList"), cur = hState.list || "";
+  hl.innerHTML = `<option value="">Tutte le categorie</option>` + allLists().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  hl.value = allLists().includes(cur) ? cur : "";
+  $("hType").value = hState.type || "all";
+  if (document.activeElement !== $("hQ")) $("hQ").value = hState.q || "";
+  let [from, to] = histRange();
+  const fq = (hState.q || "").trim().toLowerCase();
+  const items = Object.values(hist).filter(e => e && e.at).filter(histValid).filter(e =>
+    (!hl.value || e.list === hl.value) &&
+    (hState.type === "rep" ? e.rep : hState.type === "one" ? !e.rep : true) &&
+    (!fq || ((e.title || "") + " " + (e.list || "")).toLowerCase().includes(fq)));
+  const end = new Date(to); end.setDate(end.getDate() + 1);
+  if (!from) { const first = Math.min(...items.map(e => e.at), Date.now()); from = startOfDay(new Date(first)); }
+  if (custom) { $("hFrom").value = dayKey(from); $("hTo").value = dayKey(to); }
+  const inRange = items.filter(e => e.at >= from.getTime() && e.at < end.getTime());
+  const byDay = {};
+  for (const e of inRange) (byDay[dayKey(new Date(e.at))] ||= []).push(e);
+  // chart: one bar per day, or per week when the period is long
+  const nDays = Math.round((startOfDay(to) - startOfDay(from)) / 864e5) + 1;
+  const weekly = nDays > 62;
+  const cols = [];
+  if (!weekly) {
+    for (let i = 0; i < nDays; i++) {
+      const d = new Date(from); d.setDate(d.getDate() + i);
+      const k = dayKey(d);
+      cols.push({ key: k, label: (k === todayStr() ? "oggi" : WD[d.getDay()]) + "<br>" + d.getDate(), items: byDay[k] || [],
+        cls: (k === todayStr() ? "now" : "") + (d.getDay() === 0 || d.getDay() === 6 ? " we" : "") });
+    }
+  } else {
+    let d = mondayOf(from);
+    while (d <= to) {
+      const we = new Date(d); we.setDate(we.getDate() + 7);
+      const its = inRange.filter(e => e.at >= d.getTime() && e.at < we.getTime());
+      cols.push({ key: dayKey(d), week: true, label: "sett<br>" + d.getDate() + "/" + (d.getMonth() + 1), items: its, cls: "" });
+      d = we;
+    }
+  }
+  $("hInfo").textContent = inRange.length + " task completati, " + longDate(from) + " – " + longDate(to) +
+    (weekly ? " (barre per settimana)" : "") + ". Tocca una barra per andare al giorno.";
+  const max = Math.max(1, ...cols.map(c => c.items.length));
+  const box = $("hChart"); box.innerHTML = "";
+  const used = new Set();
+  const names = allLists();
+  for (const c of cols) {
+    const col = document.createElement("div"); col.className = "col " + (c.cls || "") + (c.key === hSelDay ? " sel" : "");
+    col.title = c.items.length + " task";
+    const n = document.createElement("div"); n.className = "n"; n.textContent = c.items.length || "";
+    const stack = document.createElement("div"); stack.className = "stack";
+    stack.style.height = (c.items.length / max * 100) + "%";
+    const order = names.concat([...new Set(c.items.map(e => e.list))].filter(x => !names.includes(x)));
+    for (const name of order) {
+      const cnt = c.items.filter(e => e.list === name).length;
+      if (!cnt) continue;
+      used.add(name);
+      const seg = document.createElement("div"); seg.style.background = colorOf(name); seg.style.flex = String(cnt);
+      stack.append(seg);
+    }
+    const area = document.createElement("div"); area.className = "area"; area.append(stack);
+    col.append(n, area);
+    const l = document.createElement("div"); l.className = "lbl"; l.innerHTML = c.label; col.append(l);
+    col.onclick = () => {
+      hSelDay = c.key; renderHist();
+      const target = c.week ? [...document.querySelectorAll("#hDays .histDay")].find(h => h.dataset.k >= c.key && h.dataset.k < dayKey(new Date(keyToDate(c.key).getTime() + 7 * 864e5)))
+                            : document.querySelector(`#hDays .histDay[data-k="${c.key}"]`);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    box.append(col);
+  }
+  box.scrollLeft = box.scrollWidth;        // latest days in view
+  $("hLegend").innerHTML = "";
+  for (const name of [...used]) {
+    const s = document.createElement("span"); s.innerHTML = `<span class="dot" style="background:${colorOf(name)}"></span>${esc(name)}`;
+    $("hLegend").append(s);
+  }
+  // list: days newest first, tasks by time
+  const wrap = $("hDays"); wrap.innerHTML = "";
+  const keys = Object.keys(byDay).sort().reverse();
+  if (!keys.length) wrap.innerHTML = `<div class="empty">Nessun task completato in questo periodo</div>`;
+  for (const k of keys) {
+    const its = byDay[k].sort((a, b) => a.at - b.at);
+    const h = document.createElement("div"); h.className = "histDay"; h.dataset.k = k;
+    h.innerHTML = `<span>${esc(longDate(keyToDate(k)))}</span><span class="c">${its.length}</span>`;
+    const ul = document.createElement("ul"); ul.className = "histList";
+    for (const e of its) {
+      const li = document.createElement("li");
+      const t = new Date(e.at);
+      const exists = rows.some(x => x.id === e.id);
+      if (!exists) li.classList.add("gone");
+      li.innerHTML = `<span class="dot" style="background:${colorOf(e.list)}"></span><span class="t">${esc(e.title || "(vuoto)")}${e.rep ? `<span class="rp">ripetuto</span>` : ""}</span><span class="m">${esc(e.list || "")} · ${pad(t.getHours())}:${pad(t.getMinutes())}</span>`;
+      if (exists) li.onclick = () => openSheet(e.id);
+      ul.append(li);
+    }
+    wrap.append(h, ul);
+  }
+}
+$("hRange").onchange = () => { hState.range = $("hRange").value; hSelDay = null; hSave(); renderHist(); };
+$("hFrom").onchange = () => { hState.from = $("hFrom").value; hSave(); renderHist(); };
+$("hTo").onchange = () => { hState.to = $("hTo").value; hSave(); renderHist(); };
+$("hList").onchange = () => { hState.list = $("hList").value; hSave(); renderHist(); };
+$("hType").onchange = () => { hState.type = $("hType").value; hSave(); renderHist(); };
+$("hQ").oninput = () => { hState.q = $("hQ").value; hSave(); renderHist(); };
+
 function renderDone() {
   const done = rows.filter(r => r.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   $("doneInfo").textContent = done.length + " completati";
@@ -1645,11 +1840,14 @@ function toggle(r, checked) {
     const back = { due: r.due || null, done: r.done || false, lastDone: r.lastDone || null };   // undo puts the old date back
     if (data.notes) back.notes = r.notes || null;
     update(tRef(r.id), data);
-    toast("Prossima: " + fmtDue({ due }), "Annulla", () => update(tRef(r.id), back));
+    logDone(r, data.lastDone, true);
+    toast("Prossima: " + fmtDue({ due }), "Annulla", () => { update(tRef(r.id), back); unlogDone(r, data.lastDone); });
     return;
   }
-  update(tRef(r.id), checked ? { done: true, doneAt: Date.now() } : { done: false, doneAt: null });
-  if (checked) toast("✓ Completato", "Annulla", () => update(tRef(r.id), { done: false, doneAt: null }));
+  const at = Date.now();
+  update(tRef(r.id), checked ? { done: true, doneAt: at } : { done: false, doneAt: null });
+  if (checked) { logDone(r, at, false); toast("✓ Completato", "Annulla", () => { update(tRef(r.id), { done: false, doneAt: null }); unlogDone(r, at); }); }
+  else unlogDone(r, r.doneAt);
 }
 
 // ---------- phone: swipe a task left to show "Elimina", tap it to confirm ----------
