@@ -61,6 +61,8 @@
 .histFilters input[type=date] { color-scheme:dark; }
 .histFilters #hQ { flex:1 1 160px; min-width:0; }
 .histFilters .hidden { display:none; }
+.histFilters .hChk { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--text); background:var(--card); border-radius:8px; padding:0 10px; cursor:pointer; white-space:nowrap; }
+.histFilters .hChk input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
 .histDay { margin:18px 2px 6px; font-size:14px; font-weight:700; color:var(--text); display:flex; justify-content:space-between; scroll-margin-top:70px; }
 .histDay .c { color:var(--muted); font-weight:400; }
 .histList { list-style:none; margin:0; padding:0; }
@@ -418,7 +420,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v91</span>
+      <span class="ver">v92</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -496,6 +498,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
           <option value="rep">Solo ripetuti</option>
           <option value="one">Solo singoli</option>
         </select>
+        <label class="hChk"><input type="checkbox" id="hNoWe"> Escludi weekend</label>
         <input id="hQ" placeholder="Filtra per testo" autocomplete="off">
       </div>
       <div class="chartNote" id="hInfo"></div>
@@ -1636,6 +1639,7 @@ function renderHist() {
   hl.innerHTML = `<option value="">Tutte le categorie</option>` + allLists().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
   hl.value = allLists().includes(cur) ? cur : "";
   $("hType").value = hState.type || "all";
+  $("hNoWe").checked = !!hState.noWe;
   if (document.activeElement !== $("hQ")) $("hQ").value = hState.q || "";
   let [from, to] = histRange();
   if (!from) { const ats = Object.values(hist).map(e => e && e.at).filter(Boolean); from = startOfDay(new Date(ats.length ? Math.min(...ats) : Date.now())); }
@@ -1644,7 +1648,8 @@ function renderHist() {
   const items = histItems(from, to).filter(e =>
     (!hl.value || e.list === hl.value) &&
     (hState.type === "rep" ? e.rep : hState.type === "one" ? !e.rep : true) &&
-    (!fq || (e.title + " " + e.list).toLowerCase().includes(fq)));
+    (!fq || (e.title + " " + e.list).toLowerCase().includes(fq)) &&
+    (!hState.noWe || ![0, 6].includes(keyToDate(e.k).getDay())));
   const byDay = {};
   for (const e of items) (byDay[e.k] ||= []).push(e);
   const todayK = todayStr();
@@ -1658,6 +1663,7 @@ function renderHist() {
     for (let i = 0; i < nDays; i++) {
       const d = new Date(from); d.setDate(d.getDate() + i);
       const k = dayKey(d);
+      if (hState.noWe && (d.getDay() === 0 || d.getDay() === 6)) continue;
       cols.push({ key: k, date: d, label: (k === todayK ? "oggi" : WD[d.getDay()]) + "<br>" + d.getDate(), items: byDay[k] || [],
         cls: (k === todayK ? "now split" : "") + (k > todayK ? " fut" : "") + (d.getDay() === 0 || d.getDay() === 6 ? " we" : "") });
     }
@@ -1712,7 +1718,7 @@ function renderHist() {
   // 3) per weekday: average per day of that weekday in the period, by category colour
   const wdDays = [0, 0, 0, 0, 0, 0, 0];
   for (let i = 0; i < nDays; i++) { const d = new Date(from); d.setDate(d.getDate() + i); wdDays[d.getDay()]++; }
-  const wdRows = WD_ORDER.map(w => {
+  const wdRows = WD_ORDER.filter(w => !hState.noWe || (w !== 0 && w !== 6)).map(w => {
     const its = items.filter(e => keyToDate(e.k).getDay() === w);
     const div = wdDays[w] || 1;
     const segs = order.map(name => ({ n: its.filter(e => e.list === name).length / div, c: colorOf(name) })).filter(x => x.n);
@@ -1738,6 +1744,7 @@ $("hRange").onchange = () => { hState.range = $("hRange").value; hSelDay = null;
 $("hFrom").onchange = () => { hState.from = $("hFrom").value; hSave(); renderHist(); };
 $("hTo").onchange = () => { hState.to = $("hTo").value; hSave(); renderHist(); };
 $("hList").onchange = () => { hState.list = $("hList").value; hSave(); renderHist(); };
+$("hNoWe").onchange = () => { hState.noWe = $("hNoWe").checked; hSave(); renderHist(); };
 $("hType").onchange = () => { hState.type = $("hType").value; hSave(); renderHist(); };
 $("hQ").oninput = () => { hState.q = $("hQ").value; hSave(); renderHist(); };
 
