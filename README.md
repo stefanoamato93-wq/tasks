@@ -78,6 +78,7 @@ In the task sheet, under the date: "Avviso mail se non fatta alle" + a time. Sav
 `taskApp/tasks/{id}` extra fields: `alert` (HH:MM), `alertSent` (YYYY-MM-DD).
 
 ## Changelog
+- v90 (28 Dec 2026): area chart without layer outlines (cleaner where a category is zero), edge date labels no longer cut, note says 'zona scura' for the future part. Header label v90.
 - v89 (28 Dec 2026): Storico per-day chart becomes a smooth stacked area chart above 31 days (per week above 120 days), with hover tooltip, today line and shaded future. Header label v89.
 - v88 (28 Dec 2026): Storico shows charts only (per day, per category, per weekday, ripetuti/singoli, numbers), no task list. Period menu adds future (next 7 / 14 days, next month, next 3 months) and before+after ranges; future counts open tasks incl. repeats. Header label v88.
 - v87 (28 Dec 2026): Storico view (history of completed tasks per day, past dates, filters on period/category/type/text, chart + day list). New node `taskApp/history` logs every completion, backfilled from existing `doneAt` / `lastDone`. Header label v87.

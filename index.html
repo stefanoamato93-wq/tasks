@@ -418,7 +418,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v89</span>
+      <span class="ver">v90</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1594,7 +1594,7 @@ function drawArea(box, cols, order, used, todayK) {
   for (const sr of series) {
     const lo = base.slice(), hi = base.map((b, i) => b + sr.v[i]);
     const up = hi.map((v, i) => [X(i), Y(v)]), dn = lo.map((v, i) => [X(i), Y(v)]).reverse();
-    svg += `<path d="M${up[0][0]},${up[0][1]}${smoothPath(up)}L${dn[0][0]},${dn[0][1]}${smoothPath(dn)}Z" fill="${colorOf(sr.name)}" fill-opacity=".85" stroke="${colorOf(sr.name)}" stroke-width="1"/>`;
+    svg += `<path d="M${up[0][0]},${up[0][1]}${smoothPath(up)}L${dn[0][0]},${dn[0][1]}${smoothPath(dn)}Z" fill="${colorOf(sr.name)}" fill-opacity=".9" stroke="none"/>`;
     hi.forEach((v, i) => base[i] = v);
   }
   // future part lighter, today marked
@@ -1606,7 +1606,7 @@ function drawArea(box, cols, order, used, todayK) {
     if (ti >= 0) svg += `<line x1="${x0}" x2="${x0}" y1="${T}" y2="${T + ph}" stroke="var(--accent)" stroke-dasharray="3 3"/><text class="ax" x="${x0}" y="${T - 2}" text-anchor="middle" style="fill:var(--accent)">oggi</text>`;
   }
   const lstep = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(pw / 64))));
-  for (let i = 0; i < n; i += lstep) { const d = cols[i].date; svg += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1}</text>`; }
+  for (let i = 0; i < n; i += lstep) { const d = cols[i].date; svg += `<text class="ax" x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i + lstep >= n && X(i) > W - R - 20 ? "end" : "middle"}">${d.getDate()}/${d.getMonth() + 1}</text>`; }
   const cw = n === 1 ? pw : pw / (n - 1);
   cols.forEach((c, i) => svg += `<rect class="hit" data-i="${i}" x="${X(i) - cw / 2}" y="${T}" width="${cw}" height="${ph}"/>`);
   svg += `</svg>`;
@@ -1672,7 +1672,7 @@ function renderHist() {
   }
   const nPast = items.filter(e => !e.fut).length, nFut = items.length - nPast;
   $("hInfo").textContent = longDate(from) + " – " + longDate(to) + ": " +
-    (nPast ? nPast + " completati" : "") + (nPast && nFut ? ", " : "") + (nFut ? nFut + " da fare (ripetizioni incluse, barre chiare)" : "") +
+    (nPast ? nPast + " completati" : "") + (nPast && nFut ? ", " : "") + (nFut ? nFut + " da fare (ripetizioni incluse, " + (areaMode ? "zona scura" : "barre chiare") + ")" : "") +
     (!items.length ? "nessun task" : "") + (weekly ? ". Un punto per settimana." : areaMode ? ". Tocca il grafico per aprire il giorno." : ". Tocca una barra per aprire il giorno.");
   // 1) per day
   const max = Math.max(1, ...cols.map(c => c.items.length));
