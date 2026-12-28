@@ -382,7 +382,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v85</span>
+      <span class="ver">v86</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1733,7 +1733,10 @@ function occurrencesBetween(from, to) {
       while (n < to && guard++ < 400) { if (n >= from && !(work && isOoo(dayKey(n)))) add(dayKey(n), { r, future: true }); n = nextOcc(n, r.repeat); }
     }
   }
-  for (const k in map) map[k].sort((a, b) => byDue(a.r, b.r));
+  // v86: same order as the sidebar lists, then by time inside each list
+  const pos = {}; allLists().forEach((n, i) => pos[n] = i);
+  const P = r => pos[listOf(r)] ?? 999;
+  for (const k in map) map[k].sort((a, b) => (P(a.r) - P(b.r)) || byDue(a.r, b.r));
   return map;
 }
 function renderCalendar() {
