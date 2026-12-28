@@ -169,6 +169,14 @@
   .cal .day.isToday .num { background:var(--accent); color:#fff; border-radius:10px; padding:0 6px; display:inline-block; }
   .cal .ev { font-size:12px; border-radius:4px; padding:0 4px; margin-top:2px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cal .ev.ok { opacity:.45; text-decoration:line-through; }
+  /* v81: OOO days */
+  .cal .day.ooo { background:repeating-linear-gradient(135deg, var(--card) 0 8px, var(--soft) 8px 16px); }
+  .cal .oooTag { float:right; font-size:10px; font-weight:700; color:#fff; background:#8a5cf6; border-radius:4px; padding:0 4px; }
+  #calOoo.on { background:#8a5cf6; color:#fff; border-color:#8a5cf6; }
+  #oooBar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; padding:8px 10px; border-radius:10px; background:var(--soft); font-size:13px; }
+  #oooBar.hidden { display:none; }
+  #oooBar span { flex:1; min-width:180px; }
+  #oooBar button:disabled { opacity:.4; }
   .cal .more { font-size:11px; color:var(--muted); margin-top:2px; }
   .cal .dots { display:none; gap:2px; flex-wrap:wrap; margin-top:3px; }
   #calDayTitle { margin:16px 4px 6px; font-weight:600; text-transform:capitalize; }
@@ -362,7 +370,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v80</span>
+      <span class="ver">v81</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -388,6 +396,12 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
         <b id="calMonth"></b>
         <button id="calToday">Oggi</button>
         <button id="calNext">›</button>
+        <button id="calOoo" title="Segna giorni fuori ufficio">OOO</button>
+      </div>
+      <div id="oooBar" class="hidden">
+        <span>Tocca i giorni per segnarli OOO. <b id="oooInfo"></b></span>
+        <button id="oooMove" class="primary">Sposta task</button>
+        <button id="oooDone">Fine</button>
       </div>
       <div class="cal" id="calGrid"></div>
       <div id="calDayTitle"></div>
@@ -873,6 +887,7 @@ function openDay(k) {
 function setView(v) {
   if (v === "@lists") { $("nav").classList.add("open"); return; }
   if (v === "@today") selDay = null;
+  if (v === "@calendar") { calStart = mondayOf(new Date()); calSel = todayStr(); }   // always open on this week
   view = v; localStorage.setItem("tasksView", view);
   $("nav").classList.remove("open");
   renderAll();
@@ -1070,6 +1085,7 @@ function openMove(id) {
 function isWorkList(name) {
   return CAT_WORK_TOP.includes(name) || CAT_MATRIX.some(c => c[0] === name) || CAT_WORK_END.includes(name) || metaOf(name).group === "work";
 }
+function isOoo(k) { return !!(settings && settings.ooo && settings.ooo[k]); }
 function moveTomorrow(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
   closeSwiped();
@@ -1077,7 +1093,7 @@ function moveTomorrow(id) {
   // otherwise from today (late or undated tasks go to tomorrow)
   const today = startOfDay(new Date()), dd = dueDate(r);
   const t = dd && startOfDayRaw(dd) > today ? startOfDayRaw(dd) : today;
-  do { t.setDate(t.getDate() + 1); } while (isWorkList(listOf(r)) && (t.getDay() === 0 || t.getDay() === 6));
+  do { t.setDate(t.getDate() + 1); } while (isWorkList(listOf(r)) && (t.getDay() === 0 || t.getDay() === 6 || isOoo(dayKey(t))));
   const due = keepTime(r, t), old = r.due === undefined ? null : r.due;
   update(tRef(id), { due }).then(() => toast("+1 → " + fmtDue({ due }), "Annulla", () => update(tRef(id), { due: old })));
 }
@@ -1089,7 +1105,7 @@ function moveNextWeek(id) {
   const today = startOfDay(new Date()), dd = dueDate(r);
   const t = dd && startOfDayRaw(dd) > today ? startOfDayRaw(dd) : today;
   t.setDate(t.getDate() + 7);
-  while (isWorkList(listOf(r)) && (t.getDay() === 0 || t.getDay() === 6)) t.setDate(t.getDate() + 1);
+  while (isWorkList(listOf(r)) && (t.getDay() === 0 || t.getDay() === 6 || isOoo(dayKey(t)))) t.setDate(t.getDate() + 1);
   const due = keepTime(r, t), old = r.due === undefined ? null : r.due;
   update(tRef(id), { due }).then(() => toast("+1W  " + fmtDue({ due }), "Annulla", () => update(tRef(id), { due: old })));
 }
@@ -1643,7 +1659,9 @@ function occurrencesBetween(from, to) {
     if (d >= from && d < to) add(dayKey(d), { r });
     if (r.repeat && r.repeat.freq) {
       let n = nextOcc(d, r.repeat), guard = 0;
-      while (n < to && guard++ < 400) { if (n >= from) add(dayKey(n), { r, future: true }); n = nextOcc(n, r.repeat); }
+      const work = isWorkList(listOf(r));
+      // v81: future copies of work tasks do not happen on OOO days
+      while (n < to && guard++ < 400) { if (n >= from && !(work && isOoo(dayKey(n)))) add(dayKey(n), { r, future: true }); n = nextOcc(n, r.repeat); }
     }
   }
   for (const k in map) map[k].sort((a, b) => byDue(a.r, b.r));
@@ -1664,8 +1682,9 @@ function renderCalendar() {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = dayKey(d), items = occ[k] || [];
     const cell = document.createElement("div");
-    cell.className = "day" + (dayDiff(d) < 0 ? " other" : "") + (k === tk ? " isToday" : "") + (k === calSel ? " sel" : "");
-    cell.innerHTML = `<span class="num">${d.getDate()}${d.getDate() === 1 || i === 0 ? " " + MO[d.getMonth()] : ""}</span>`;
+    const off = isOoo(k);
+    cell.className = "day" + (dayDiff(d) < 0 ? " other" : "") + (k === tk ? " isToday" : "") + (k === calSel && !oooMode ? " sel" : "") + (off ? " ooo" : "");
+    cell.innerHTML = `<span class="num">${d.getDate()}${d.getDate() === 1 || i === 0 ? " " + MO[d.getMonth()] : ""}</span>` + (off ? `<span class="oooTag">OOO</span>` : "");
     items.slice(0, 3).forEach(it => {
       const e = document.createElement("div"); e.className = "ev";
       e.style.background = colorOf(listOf(it.r)); e.textContent = it.r.title || "";
@@ -1675,9 +1694,16 @@ function renderCalendar() {
     const dots = document.createElement("div"); dots.className = "dots";
     items.slice(0, 6).forEach(it => { const s = document.createElement("span"); s.className = "dot"; s.style.background = colorOf(listOf(it.r)); dots.append(s); });
     cell.append(dots);
-    cell.onclick = () => openDay(k);      // straight to that day's page
+    cell.onclick = () => oooMode ? toggleOoo(k) : openDay(k);      // OOO mode: tap marks the day; else straight to that day's page
     dropTarget(cell, id => moveTaskToDay(id, k));
     grid.append(cell);
+  }
+  $("calOoo").classList.toggle("on", oooMode);
+  $("oooBar").classList.toggle("hidden", !oooMode);
+  if (oooMode) {
+    const n = oooMoves().length;
+    $("oooInfo").textContent = n ? n + " task di lavoro in giorni OOO" : "Nessun task di lavoro in giorni OOO";
+    $("oooMove").disabled = !n;
   }
   const [sy, sm, sd] = calSel.split("-").map(Number);
   const selDate = new Date(sy, sm - 1, sd);
@@ -1687,6 +1713,45 @@ function renderCalendar() {
   if (!selItems.length) ul.innerHTML = `<li class="empty">Niente in questo giorno</li>`;
   selItems.forEach(it => ul.append(row(it.r, { future: it.future, showList: true, when: it.future ? "ripetizione futura" : "" })));
 }
+// ---------- v81: OOO days (out of office) ----------
+// Stored in taskApp/settings/ooo/{YYYY-MM-DD}: true. Work tasks never land on them.
+let oooMode = false;
+function toggleOoo(k) {
+  const on = !isOoo(k);
+  if (!settings.ooo) settings.ooo = {};
+  if (on) settings.ooo[k] = true; else delete settings.ooo[k];
+  update(rootRef, { ["settings/ooo/" + k]: on ? true : null });
+  renderCalendar();
+}
+// first day after d (exclusive) that is not OOO; work tasks also skip weekends
+function nextFreeDay(d, work) {
+  const t = startOfDayRaw(d);
+  do { t.setDate(t.getDate() + 1); } while (isOoo(dayKey(t)) || (work && (t.getDay() === 0 || t.getDay() === 6)));
+  return t;
+}
+// every open work task dated on an OOO day -> its new date
+function oooMoves() {
+  const out = [];
+  for (const r of rows) {
+    if (r.done || !isWorkList(listOf(r))) continue;
+    const d = dueDate(r); if (!d || !isOoo(dayKey(d))) continue;
+    let t;
+    if (r.repeat && r.repeat.freq) {           // repeats jump to their next occurrence after the OOO days
+      t = startOfDayRaw(d); let g = 0;
+      do { t = nextOcc(t, r.repeat); } while (isOoo(dayKey(t)) && g++ < 400);
+    } else t = nextFreeDay(d, true);
+    out.push({ r, due: keepTime(r, t) });
+  }
+  return out;
+}
+$("calOoo").onclick = () => { oooMode = !oooMode; renderCalendar(); };
+$("oooDone").onclick = () => { oooMode = false; renderCalendar(); };
+$("oooMove").onclick = () => {
+  const list = oooMoves(); if (!list.length) return;
+  const upd = {}, back = {};
+  list.forEach(({ r, due }) => { upd["tasks/" + r.id + "/due"] = due; back["tasks/" + r.id + "/due"] = r.due === undefined ? null : r.due; });
+  update(rootRef, upd).then(() => toast("Spostati " + list.length + " task fuori dai giorni OOO", "Annulla", () => update(rootRef, back)));
+};
 const calShift = w => { calStart.setDate(calStart.getDate() + 7 * w); renderCalendar(); };
 $("calPrev").onclick = () => calShift(-4);
 $("calNext").onclick = () => calShift(4);
