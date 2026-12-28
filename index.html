@@ -172,6 +172,7 @@
   /* v81: OOO days */
   .cal .day.ooo { background:repeating-linear-gradient(135deg, var(--card) 0 8px, var(--soft) 8px 16px); }
   .cal .oooTag { float:right; font-size:10px; font-weight:700; color:#fff; background:#8a5cf6; border-radius:4px; padding:0 4px; }
+  .cal .oooTag.auto { background:#12a594; }
   #calOoo.on { background:#8a5cf6; color:#fff; border-color:#8a5cf6; }
   #oooBar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; padding:8px 10px; border-radius:10px; background:var(--soft); font-size:13px; }
   #oooBar.hidden { display:none; }
@@ -370,7 +371,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v81</span>
+      <span class="ver">v82</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1085,7 +1086,32 @@ function openMove(id) {
 function isWorkList(name) {
   return CAT_WORK_TOP.includes(name) || CAT_MATRIX.some(c => c[0] === name) || CAT_WORK_END.includes(name) || metaOf(name).group === "work";
 }
-function isOoo(k) { return !!(settings && settings.ooo && settings.ooo[k]); }
+// v82: OOO = days marked here + ferie days from the Calendar app (travelCalendar/days/{date}.ferie)
+// + Italian national holidays (same list as the Calendar app, incl. Sant'Ambrogio for Milano)
+let ferieDays = {};
+try { ferieDays = JSON.parse(localStorage.getItem("tasksFerie") || "{}"); } catch (e) {}
+onValue(ref(db, "travelCalendar/days"), snap => {
+  const all = snap.val() || {}, f = {};
+  for (const k in all) if (all[k] && all[k].ferie) f[k] = true;
+  ferieDays = f; try { localStorage.setItem("tasksFerie", JSON.stringify(f)); } catch (e) {}
+  renderFromDb();
+}, () => {});
+const IT_HOL = { "01-01": "Capodanno", "01-06": "Epifania", "04-25": "Liberazione", "05-01": "1 maggio", "06-02": "Repubblica",
+  "08-15": "Ferragosto", "11-01": "Ognissanti", "12-07": "S. Ambrogio", "12-08": "Immacolata", "12-25": "Natale", "12-26": "S. Stefano" };
+const _east = {};
+function easterOf(y) {
+  if (_east[y]) return _east[y];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  const sun = new Date(y, mo - 1, da), mon = new Date(y, mo - 1, da + 1);
+  return (_east[y] = { [dayKey(sun)]: "Pasqua", [dayKey(mon)]: "Pasquetta" });
+}
+function holidayOf(k) { return IT_HOL[k.slice(5)] || easterOf(+k.slice(0, 4))[k] || null; }
+const isManualOoo = k => !!(settings && settings.ooo && settings.ooo[k]);
+function oooLabel(k) { return holidayOf(k) || (ferieDays[k] ? "Ferie" : isManualOoo(k) ? "OOO" : null); }
+function isOoo(k) { return isManualOoo(k) || !!ferieDays[k] || !!holidayOf(k); }
 function moveTomorrow(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
   closeSwiped();
@@ -1684,7 +1710,7 @@ function renderCalendar() {
     const cell = document.createElement("div");
     const off = isOoo(k);
     cell.className = "day" + (dayDiff(d) < 0 ? " other" : "") + (k === tk ? " isToday" : "") + (k === calSel && !oooMode ? " sel" : "") + (off ? " ooo" : "");
-    cell.innerHTML = `<span class="num">${d.getDate()}${d.getDate() === 1 || i === 0 ? " " + MO[d.getMonth()] : ""}</span>` + (off ? `<span class="oooTag">OOO</span>` : "");
+    cell.innerHTML = `<span class="num">${d.getDate()}${d.getDate() === 1 || i === 0 ? " " + MO[d.getMonth()] : ""}</span>` + (off ? `<span class="oooTag${isManualOoo(k) ? "" : " auto"}">${esc(oooLabel(k))}</span>` : "");
     items.slice(0, 3).forEach(it => {
       const e = document.createElement("div"); e.className = "ev";
       e.style.background = colorOf(listOf(it.r)); e.textContent = it.r.title || "";
@@ -1717,7 +1743,8 @@ function renderCalendar() {
 // Stored in taskApp/settings/ooo/{YYYY-MM-DD}: true. Work tasks never land on them.
 let oooMode = false;
 function toggleOoo(k) {
-  const on = !isOoo(k);
+  if (!isManualOoo(k) && isOoo(k)) { toast("Giorno già OOO dal Calendario (" + oooLabel(k) + ")"); return; }
+  const on = !isManualOoo(k);
   if (!settings.ooo) settings.ooo = {};
   if (on) settings.ooo[k] = true; else delete settings.ooo[k];
   update(rootRef, { ["settings/ooo/" + k]: on ? true : null });
