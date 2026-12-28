@@ -180,6 +180,9 @@
   .cal.stacked .ev { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.25; padding:2px 5px; font-size:11.5px; cursor:pointer; }
   .cal.stacked .ev:hover { filter:brightness(1.15); }
   .cal.stacked .ev.fut { opacity:.7; }
+  .cal .ev { cursor:pointer; }
+  .cal .ev.sel { outline:2px solid #fff; outline-offset:-2px; box-shadow:0 0 0 2px var(--accent); opacity:1; }
+  body.selecting .cal .ev:not(.sel) { opacity:.55; }
   .cal .cnt { margin-left:6px; font-size:11px; color:var(--muted); }
   #calOoo.on { background:#8a5cf6; color:#fff; border-color:#8a5cf6; }
   #oooBar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; padding:8px 10px; border-radius:10px; background:var(--soft); font-size:13px; }
@@ -379,7 +382,7 @@ svg.i { width:1.1em; height:1.1em; vertical-align:-.18em; flex:0 0 auto; }
     <header>
       <button class="ghost menuBtn" id="menuBtn" title="Elenchi" data-ic="menu"></button>
       <h1 id="viewTitle">Tasks</h1>
-      <span class="ver">v84</span>
+      <span class="ver">v85</span>
       <button class="ghost" id="selBtn" data-ic="select" title="Seleziona più task"></button>
       <button class="ghost searchBtn" id="searchBtn" title="Cerca" data-ic="search"></button>
     </header>
@@ -1759,7 +1762,12 @@ function renderCalendar() {
       const t = dueDate(it.r);
       e.textContent = (calStacked && hasTime(it.r) && !it.future ? pad(t.getHours()) + ":" + pad(t.getMinutes()) + " " : "") + (it.r.title || "");
       e.title = (it.r.title || "") + " · " + listOf(it.r);
-      if (calStacked && !oooMode) {
+      if (selMode) {
+        // v84b: bulk mode - a tap selects the task (a future copy selects its real task)
+        visibleIds.add(it.r.id);
+        if (sel.has(it.r.id)) e.classList.add("sel");
+        e.onclick = ev => { ev.stopPropagation(); sel.has(it.r.id) ? sel.delete(it.r.id) : sel.add(it.r.id); renderCalendar(); updateBulkBar(); };
+      } else if (calStacked && !oooMode) {
         e.onclick = ev => { ev.stopPropagation(); openSheet(it.r.id); };
         if (!it.future) {
           e.draggable = true;
@@ -1774,7 +1782,16 @@ function renderCalendar() {
     const dots = document.createElement("div"); dots.className = "dots";
     items.slice(0, 6).forEach(it => { const s = document.createElement("span"); s.className = "dot"; s.style.background = colorOf(listOf(it.r)); dots.append(s); });
     cell.append(dots);
-    cell.onclick = () => oooMode ? toggleOoo(k) : openDay(k);      // OOO mode: tap marks the day; else straight to that day's page
+    cell.onclick = () => {
+      if (oooMode) return toggleOoo(k);
+      if (selMode) {          // bulk mode: tap the day itself = select/unselect all its real tasks
+        const ids = items.filter(it => !it.future).map(it => it.r.id);
+        const all = ids.length && ids.every(id => sel.has(id));
+        ids.forEach(id => all ? sel.delete(id) : sel.add(id));
+        renderCalendar(); updateBulkBar(); return;
+      }
+      openDay(k);
+    };      // OOO mode: tap marks the day; else straight to that day's page
     dropTarget(cell, id => moveTaskToDay(id, k));
     grid.append(cell);
   }
